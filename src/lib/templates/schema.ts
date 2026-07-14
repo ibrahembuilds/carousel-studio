@@ -1,0 +1,115 @@
+import { z } from "zod";
+
+// Slots let AI-generated copy flow into any template.
+export const slotSchema = z.enum([
+  "kicker",
+  "headline",
+  "body",
+  "cta",
+  "pagenum",
+  "logo",
+  "image",
+  "background",
+]);
+export type Slot = z.infer<typeof slotSchema>;
+
+const layerBase = z.object({
+  id: z.string(),
+  name: z.string(),
+  x: z.number(),
+  y: z.number(),
+  width: z.number(),
+  height: z.number(),
+  rotation: z.number().default(0),
+  opacity: z.number().default(1),
+  locked: z.boolean().default(false),
+  slot: slotSchema.optional(),
+});
+
+export const textLayerSchema = layerBase.extend({
+  type: z.literal("text"),
+  text: z.string(),
+  fontFamily: z.string().default("Inter"),
+  fontSize: z.number().default(48),
+  fontStyle: z.string().default("normal"), // normal | bold | italic | bold italic
+  fill: z.string().default("#0f172a"),
+  align: z.enum(["left", "center", "right"]).default("left"),
+  lineHeight: z.number().default(1.2),
+});
+
+export const imageLayerSchema = layerBase.extend({
+  type: z.literal("image"),
+  src: z.string(),
+  cornerRadius: z.number().default(0),
+});
+
+export const shapeLayerSchema = layerBase.extend({
+  type: z.literal("shape"),
+  shape: z.enum(["rect", "circle", "line"]),
+  fill: z.string().default("#6366f1"),
+  stroke: z.string().optional(),
+  strokeWidth: z.number().default(0),
+  cornerRadius: z.number().default(0),
+});
+
+export const layerSchema = z.discriminatedUnion("type", [
+  textLayerSchema,
+  imageLayerSchema,
+  shapeLayerSchema,
+]);
+
+export const slideSchema = z.object({
+  id: z.string(),
+  background: z.string().default("#ffffff"),
+  layers: z.array(layerSchema),
+});
+
+export const projectDataSchema = z.object({
+  slides: z.array(slideSchema),
+});
+
+export type TextLayer = z.infer<typeof textLayerSchema>;
+export type ImageLayer = z.infer<typeof imageLayerSchema>;
+export type ShapeLayer = z.infer<typeof shapeLayerSchema>;
+export type Layer = z.infer<typeof layerSchema>;
+export type Slide = z.infer<typeof slideSchema>;
+export type ProjectData = z.infer<typeof projectDataSchema>;
+
+export type Palette = {
+  bg: string;
+  primary: string;
+  text: string;
+  accent: string;
+  muted: string;
+};
+
+// A template ships three blueprint slides: [cover, content, cta].
+// Content is repeated for however many middle slides the AI writes.
+export type Template = {
+  id: string;
+  name: string;
+  category: string;
+  platform: string;
+  width: number;
+  height: number;
+  palette: Palette;
+  slides: Slide[];
+};
+
+// Copy produced by the AI Writer, mapped into template slots.
+export type CarouselCopy = {
+  title: string;
+  slides: { headline: string; body?: string; cta?: string }[];
+  caption?: string;
+  hashtags?: string[];
+};
+
+export const FONTS = [
+  "Inter",
+  "Poppins",
+  "Space Grotesk",
+  "DM Sans",
+  "Playfair Display",
+  "Georgia",
+  "Arial",
+];
