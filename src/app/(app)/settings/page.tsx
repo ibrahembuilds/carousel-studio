@@ -1,124 +1,33 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Loader2, Route } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-import { AI_TASKS, DEFAULT_ROUTING, type AiTask } from "@/lib/ai/routing";
-
-type Model = { id: string; name: string; imageOutput: boolean };
+import { ArrowRight, Brush, CheckCircle2, Compass, Palette, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { ThemeControls } from "@/components/ThemeControls";
+import { ModelRoutingCard } from "@/components/ModelRoutingCard";
+import { SignatureCard } from "@/components/SignatureCard";
+import { isLocalWorkspace } from "@/lib/workspace/mode";
 
 export default function SettingsPage() {
-  const [models, setModels] = useState<Model[]>([]);
-  const [overrides, setOverrides] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [modelsError, setModelsError] = useState<string | null>(null);
+  const [local, setLocal] = useState(false);
+  useEffect(() => { setLocal(isLocalWorkspace(window.location.host)); }, []);
 
-  useEffect(() => {
-    fetch("/api/ai/models")
-      .then(async (r) => {
-        const d = await r.json();
-        if (!r.ok) throw new Error(d.error ?? "Failed to load models");
-        setModels(d.models ?? []);
-      })
-      .catch((e) => setModelsError(String(e instanceof Error ? e.message : e)));
-
-    createClient()
-      .from("model_routing")
-      .select("task, model")
-      .then(({ data }) => {
-        const map: Record<string, string> = {};
-        for (const row of data ?? []) map[row.task] = row.model;
-        setOverrides(map);
-      });
-  }, []);
-
-  async function save() {
-    setBusy(true);
-    setSaved(false);
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return;
-
-    for (const task of Object.keys(DEFAULT_ROUTING) as AiTask[]) {
-      const value = overrides[task]?.trim();
-      if (value) {
-        await supabase
-          .from("model_routing")
-          .upsert({ user_id: user.id, task, model: value }, { onConflict: "user_id,task" });
-      } else {
-        await supabase.from("model_routing").delete().eq("user_id", user.id).eq("task", task);
-      }
-    }
-    setBusy(false);
-    setSaved(true);
+  function restartOnboarding() {
+    localStorage.removeItem("carousel-onboarding-complete");
+    document.cookie = "carousel_onboarded=; path=/; max-age=0";
   }
 
-  return (
-    <div className="mx-auto max-w-3xl p-8">
-      <h1 className="text-2xl font-semibold">Settings</h1>
-
-      <div className="mt-6 rounded-2xl border border-neutral-800 bg-neutral-900/60 p-6">
-        <div className="mb-1 flex items-center gap-2 font-medium">
-          <Route size={16} className="text-indigo-400" /> AI model routing
-        </div>
-        <p className="mb-5 text-sm text-neutral-500">
-          Auto mode routes each task to a sensible default. Override any task with any
-          OpenRouter model ID — {models.length > 0 ? `${models.length} models available` : "loading model list…"}.
-        </p>
-        {modelsError && (
-          <p className="mb-4 text-sm text-amber-400">
-            Could not load the model list ({modelsError}). You can still type model IDs manually.
-          </p>
-        )}
-
-        <div className="space-y-4">
-          {AI_TASKS.map((t) => (
-            <div key={t.id}>
-              <label className="mb-1 block text-sm font-medium">{t.label}</label>
-              <input
-                className="w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2.5 text-sm text-neutral-100 outline-none focus:border-indigo-500"
-                list={t.id === "image" ? "image-models" : "text-models"}
-                placeholder={`Auto — ${DEFAULT_ROUTING[t.id]}`}
-                value={overrides[t.id] ?? ""}
-                onChange={(e) => setOverrides({ ...overrides, [t.id]: e.target.value })}
-              />
-              <p className="mt-1 text-xs text-neutral-500">{t.hint}</p>
-            </div>
-          ))}
-        </div>
-
-        <datalist id="text-models">
-          {models.filter((m) => !m.imageOutput).map((m) => (
-            <option key={m.id} value={m.id}>{m.name}</option>
-          ))}
-        </datalist>
-        <datalist id="image-models">
-          {models.filter((m) => m.imageOutput).map((m) => (
-            <option key={m.id} value={m.id}>{m.name}</option>
-          ))}
-        </datalist>
-
-        <div className="mt-6 flex items-center gap-3">
-          <button
-            onClick={save}
-            disabled={busy}
-            className="flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
-          >
-            {busy && <Loader2 size={14} className="animate-spin" />} Save routing
-          </button>
-          {saved && <span className="text-sm text-emerald-400">Saved ✓</span>}
-        </div>
-      </div>
-
-      <div className="mt-4 rounded-2xl border border-neutral-800 bg-neutral-900/60 p-6 text-sm text-neutral-500">
-        <p>
-          Your OpenRouter API key is configured server-side in <code className="text-neutral-300">.env.local</code>{" "}
-          (<code className="text-neutral-300">OPENROUTER_API_KEY</code>) and is never sent to the browser.
-        </p>
-      </div>
+  return <div className="settings-page">
+    <header className="settings-heading"><span>Workspace</span><h1>Settings</h1><p>Make the studio feel like yours. The creative engine handles the rest.</p></header>
+    <div className="settings-grid">
+      <section className="settings-card settings-appearance"><div className="settings-icon"><Brush size={19} /></div><div><h2>Appearance</h2><p>Choose how the whole workspace looks on this device.</p></div><ThemeControls /></section>
+      <section className="settings-card"><div className="settings-icon"><Palette size={19} /></div><div className="settings-copy"><h2>Brand identity</h2><p>Keep colors, typography, logo, and writing voice consistent across every carousel.</p></div><Link href="/brand" className="settings-link">Open brand kit <ArrowRight size={15} /></Link></section>
+      <section className="settings-card"><div className="settings-icon"><Compass size={19} /></div><div className="settings-copy"><h2>First-run tour</h2><p>Run the guided setup again or show it to a teammate using the studio for the first time.</p></div><Link href="/onboarding" onClick={restartOnboarding} className="settings-link">Restart onboarding <ArrowRight size={15} /></Link></section>
+      <section className="settings-card"><div className="settings-icon"><ShieldCheck size={19} /></div><div className="settings-copy"><h2>Workspace storage</h2><p>{local ? "Projects, images and workspace settings save to this computer." : "Projects save to your account and remain editable after export."}</p></div>{local ? <Link href="/setup" className="settings-link">View data folder <ArrowRight size={15} /></Link> : <span className="settings-ready"><CheckCircle2 size={15} /> Ready</span>}</section>
+      <SignatureCard />
+      <ModelRoutingCard />
+      <section className="settings-card"><div className="settings-icon"><Sparkles size={19} /></div><div className="settings-copy"><h2>Connect your AI assistant</h2><p>Use Claude, ChatGPT or Codex to draft carousels through MCP.</p></div><Link href="/connect" className="settings-link">MCP setup <ArrowRight size={15} /></Link></section>
     </div>
-  );
+    <section className="settings-capabilities"><div><Sparkles size={18} /><span><strong>Creation</strong><small>Copy, icons, data stories, and editable layouts</small></span></div><div><Search size={18} /><span><strong>Research</strong><small>Optional current-source checks when enabled</small></span></div><div><Palette size={18} /><span><strong>Design</strong><small>Templates, blank canvas, and brand presets</small></span></div></section>
+  </div>;
 }

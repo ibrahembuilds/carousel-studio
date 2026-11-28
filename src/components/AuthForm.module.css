@@ -1,0 +1,23 @@
+.page { display: grid; min-height: 100dvh; place-items: center; padding: 28px 18px; color-scheme: light; background: #f1f3ef; color: #191d21; }
+.panel { width: min(100%, 410px); border: 1px solid #d5dbd4; border-radius: 15px; padding: clamp(22px, 4vw, 35px); background: #fdfdfb; }
+.panel h1 { margin: 29px 0 18px; font-size: clamp(27px, 4vw, 32px); font-weight: 640; line-height: 1.12; letter-spacing: -.055em; }
+.brief { border-left: 3px solid #3959cf; background: #eef1fa; padding: 10px 13px; margin: 0 0 20px; }
+.brief strong { font-size: 11px; color: #3f5369; }
+.brief p { margin: 3px 0 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; }
+.panel form { display: grid; }
+.panel label { margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.panel input { width: 100%; min-height: 44px; margin-bottom: 14px; border: 1px solid #bbc4bd; border-radius: 7px; background: white; padding: 9px 11px; font: inherit; }
+.panel :is(input, button, a):focus-visible { outline: 2px solid #294fdd; outline-offset: 2px; }
+.primary, .google { display: flex; justify-content: center; align-items: center; gap: 9px; width: 100%; min-height: 44px; border-radius: 7px; cursor: pointer; font-size: 14px; font-weight: 610; }
+.primary { margin-top: 2px; color: white; background: #294fdd; }
+.primary:hover { background: #1e3db6; }
+.google { border: 1px solid #bac3bc; background: white; }
+.google:hover { background: #f0f3ee; }
+.panel button:disabled { opacity: .65; cursor: wait; }
+.or { display: flex; align-items: center; gap: 10px; margin: 13px 0; font-size: 12px; color: #59635c; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: #d8ddd6; }
+.switch { margin: 20px 0 0; font-size: 13px; color: #535d55; }
+.switch a { color: #2449c4; text-decoration: underline; text-underline-offset: 3px; }
+.error, .notice { margin: 0 0 12px; font-size: 13px; }
+.error { color: #a92e34; }
+.notice { color: #176541; }

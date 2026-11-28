@@ -2,29 +2,47 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { LucideIcon } from "lucide-react";
+import {
+  CirclePlus,
+  FolderOpen,
+  LayoutTemplate,
+  PenLine,
+  Send,
+  Settings,
+  SwatchBook,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
+import styles from "./Workspace.module.css";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon };
+const ICONS = {
+  brand: SwatchBook,
+  create: CirclePlus,
+  projects: FolderOpen,
+  publish: Send,
+  settings: Settings,
+  templates: LayoutTemplate,
+  writing: PenLine,
+} satisfies Record<string, LucideIcon>;
 
-export function NavLinks({ items }: { items: NavItem[] }) {
+export type NavItem = { href: string; label: string; icon: keyof typeof ICONS };
+
+export function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
-    <nav className="flex-1 space-y-0.5">
+    <nav className="studio-nav flex-1" aria-label="Studio">
       {items.map((item) => {
         const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const Icon = ICONS[item.icon];
         return (
           <Link
             key={item.href}
             href={item.href}
-            className={cn(
-              "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm",
-              active
-                ? "bg-indigo-600/15 font-medium text-indigo-200"
-                : "text-neutral-300 hover:bg-neutral-800 hover:text-white"
-            )}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={cn("studio-nav-link", active && "active", item.icon === "settings" && styles.settingsLink)}
           >
-            <item.icon size={15} /> {item.label}
+            <Icon size={15} aria-hidden="true" /> {item.label}
           </Link>
         );
       })}

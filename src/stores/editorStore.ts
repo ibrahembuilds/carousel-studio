@@ -39,7 +39,7 @@ type EditorState = {
   markSaved: () => void;
 
   updateLayer: (id: string, patch: Partial<Layer>) => void;
-  addLayer: (layer: Layer) => void;
+  addLayer: (layer: Layer, slideId?: string) => void;
   removeLayer: (id: string) => void;
   duplicateLayer: (id: string) => void;
   moveLayer: (id: string, dir: "up" | "down" | "top" | "bottom") => void;
@@ -125,11 +125,12 @@ export const useEditorStore = create<EditorState>((set, get) => {
         }))
       ),
 
-    addLayer: (layer) => {
+    addLayer: (layer, slideId = get().slides[get().current]?.id) => {
+      if (!get().slides.some((slide) => slide.id === slideId)) return;
       commit((slides) =>
-        mapCurrent(slides, (s) => ({ ...s, layers: [...s.layers, layer] }))
+        slides.map((slide) => slide.id === slideId ? { ...slide, layers: [...slide.layers, layer] } : slide)
       );
-      set({ selectedId: layer.id });
+      if (get().slides[get().current]?.id === slideId) set({ selectedId: layer.id });
     },
 
     removeLayer: (id) => {

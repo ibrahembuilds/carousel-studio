@@ -1,0 +1,74 @@
+.library {
+  width: min(100%, 1240px);
+  margin-inline: auto;
+  padding: 88px clamp(20px, 4vw, 60px) 48px;
+  color: var(--studio-ink);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.heading h1 {
+  margin: 0;
+  font-size: clamp(31px, 3.4vw, 48px);
+  line-height: 1.06;
+  font-weight: 680;
+  letter-spacing: -.055em;
+}
+
+.create, .empty a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 620;
+}
+
+.create {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: var(--studio-blue);
+  color: #fff;
+}
+
+.create:hover { background: var(--studio-blue-hover); }
+
+.library :global(.projects-grid) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 238px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.library :global(.project-meta strong) { font-size: 14px; }
+.library :global(.project-meta span) { font-size: 11px; }
+
+.message, .empty {
+  border: 1px solid var(--studio-line);
+  border-radius: 12px;
+  background: var(--studio-surface);
+}
+
+.message { padding: 20px; }
+.empty { padding: clamp(36px, 7vw, 84px) 20px; text-align: center; }
+.empty > svg { display: inline-block; color: var(--studio-blue); }
+.empty h2 { margin: 14px 0 6px; font-size: 22px; font-weight: 650; letter-spacing: -.035em; }
+.empty p { max-width: 42ch; margin-inline: auto; color: var(--studio-muted); font-size: 14px; }
+.empty a { margin-top: 14px; min-height: 40px; color: var(--studio-blue); }
+.empty a:hover { text-decoration: underline; }
+.settingsLink { margin-top: auto; }
+
+@media (max-width: 767px) {
+  .library { padding-top: 28px; }
+  .heading { margin-bottom: 18px; }
+  .create { padding-inline: 12px; }
+}

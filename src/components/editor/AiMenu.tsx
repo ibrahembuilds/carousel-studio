@@ -85,6 +85,7 @@ export function AiMenu({ layer }: { layer: Layer }) {
             <input
               className="min-w-0 flex-1 rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 text-xs text-neutral-100 outline-none focus:border-indigo-500"
               placeholder="Custom: e.g. translate to Arabic"
+              aria-label="Custom AI text instruction"
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
               onKeyDown={(e) => {
@@ -107,6 +108,7 @@ export function AiMenu({ layer }: { layer: Layer }) {
           <input
             className="min-w-0 flex-1 rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 text-xs text-neutral-100 outline-none focus:border-indigo-500"
             placeholder="Describe a new image…"
+            aria-label="AI image description"
             value={custom}
             onChange={(e) => setCustom(e.target.value)}
             onKeyDown={(e) => {

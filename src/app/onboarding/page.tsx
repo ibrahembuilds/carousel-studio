@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Loader2, PenLine, Route, SwatchBook } from "lucide-react";
+import { ArrowRight, Check, FilePlus2, LayoutTemplate, Loader2, PenLine, Route, Sparkles, SwatchBook } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,12 @@ export default function OnboardingPage() {
   const [voice, setVoice] = useState("");
   const [busy, setBusy] = useState(false);
   const [brandSaved, setBrandSaved] = useState(false);
+
+  function finish(path: string) {
+    localStorage.setItem("carousel-onboarding-complete", "true");
+    document.cookie = "carousel_onboarded=true; path=/; max-age=31536000; samesite=lax";
+    router.push(path);
+  }
 
   async function saveBrand() {
     setBusy(true);
@@ -44,7 +50,7 @@ export default function OnboardingPage() {
       <div className="w-full max-w-lg">
         <div className="mb-6 flex items-center justify-center gap-2 text-lg font-bold">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" className="h-9 w-9 rounded-xl" />
+          <img src="/logo.png" alt="" width={36} height={36} className="h-9 w-9 rounded-xl" />
           Carousel Studio
         </div>
 
@@ -66,13 +72,13 @@ export default function OnboardingPage() {
               <h1 className="text-2xl font-semibold">Welcome 👋</h1>
               <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-neutral-400">
                 In the next 60 seconds you&apos;ll set up your brand, and then the AI
-                will write and design your first carousel — every slide fully editable.
+                will write and design your first carousel. Every slide stays fully editable.
               </p>
               <div className="mt-6 space-y-3 text-left text-sm">
                 {[
                   { icon: SwatchBook, text: "Add your brand colors & voice (used in every design)" },
                   { icon: PenLine, text: "AI writes slides, captions & hashtags with proven frameworks" },
-                  { icon: Route, text: "Any AI model via OpenRouter — auto-routed, always overridable" },
+                  { icon: Route, text: "A complete first draft with editable icons and visuals" },
                 ].map((f) => (
                   <div key={f.text} className="flex items-center gap-3 rounded-xl border border-neutral-800 p-3">
                     <f.icon size={17} className="shrink-0 text-indigo-400" />
@@ -87,7 +93,7 @@ export default function OnboardingPage() {
                 Set up my brand <ArrowRight size={15} />
               </button>
               <button
-                onClick={() => router.push("/dashboard")}
+                onClick={() => finish("/dashboard")}
                 className="mt-2 w-full py-2 text-sm text-neutral-500 hover:text-neutral-300"
               >
                 Skip for now
@@ -158,24 +164,17 @@ export default function OnboardingPage() {
                 <Check size={22} className="text-emerald-400" />
               </div>
               <h2 className="mt-4 text-xl font-semibold">
-                {brandSaved ? "Brand saved — you're ready!" : "You're ready!"}
+                {brandSaved ? "Brand saved. You're ready!" : "You're ready!"}
               </h2>
               <p className="mx-auto mt-2 max-w-sm text-sm text-neutral-400">
                 Let&apos;s make your first carousel. Pick a platform and a template, tell
                 the AI your topic, and edit anything you like.
               </p>
-              <button
-                onClick={() => router.push("/new")}
-                className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-2.5 text-sm font-medium text-white hover:bg-indigo-500"
-              >
-                Create my first carousel <ArrowRight size={15} />
-              </button>
-              <button
-                onClick={() => router.push("/dashboard")}
-                className="mt-2 w-full py-2 text-sm text-neutral-500 hover:text-neutral-300"
-              >
-                Go to dashboard
-              </button>
+              <div className="mt-6 grid gap-2 text-left">
+                <button onClick={() => finish("/new")} className="onboarding-path primary"><Sparkles size={18} /><span><strong>Create with AI</strong><small>Turn one idea into a complete carousel</small></span><ArrowRight size={15} /></button>
+                <button onClick={() => finish("/templates")} className="onboarding-path"><LayoutTemplate size={18} /><span><strong>Choose a template</strong><small>Start from a designed visual direction</small></span><ArrowRight size={15} /></button>
+                <button onClick={() => finish("/templates?start=blank")} className="onboarding-path"><FilePlus2 size={18} /><span><strong>Start from scratch</strong><small>Open a clean, editable canvas</small></span><ArrowRight size={15} /></button>
+              </div>
             </div>
           )}
         </div>

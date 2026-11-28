@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -16,13 +16,15 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uid } from "@/lib/utils";
+import { isLocalWorkspace, workspaceAssetUrl } from "@/lib/workspace/mode";
+import type { GuestControls } from "./EditorClient";
 import { useEditorStore } from "@/stores/editorStore";
 import type { ImageLayer, ShapeLayer, TextLayer } from "@/lib/templates/schema";
 
 const tbtn =
   "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-neutral-300 hover:bg-neutral-800 disabled:opacity-40";
 
-export function Toolbar({ onExport }: { onExport: () => void }) {
+export function Toolbar({ onExport, onRetrySave, guest }: { onExport: () => void; onRetrySave: () => void; guest?: GuestControls }) {
   const title = useEditorStore((s) => s.title);
   const setTitle = useEditorStore((s) => s.setTitle);
   const width = useEditorStore((s) => s.width);
@@ -34,12 +36,22 @@ export function Toolbar({ onExport }: { onExport: () => void }) {
   const canRedo = useEditorStore((s) => s.future.length > 0);
   const saveState = useEditorStore((s) => s.saveState);
   const dirty = useEditorStore((s) => s.dirty);
+  const projectId = useEditorStore((s) => s.projectId);
 
   const fileRef = useRef<HTMLInputElement>(null);
+  const visualDialog = useRef<HTMLDialogElement>(null);
   const [aiOpen, setAiOpen] = useState(false);
+  const [kind, setKind] = useState<"photo" | "icon" | "illustration">("photo");
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [local, setLocal] = useState(false);
+
+  useEffect(() => { setLocal(isLocalWorkspace(window.location.host)); }, []);
+
+  useEffect(() => {
+    if (aiOpen) visualDialog.current?.showModal();
+  }, [aiOpen]);
 
   function addText() {
     const layer: TextLayer = {
@@ -85,6 +97,8 @@ export function Toolbar({ onExport }: { onExport: () => void }) {
   }
 
   async function uploadImage(file: File) {
+    const state = useEditorStore.getState();
+    const slideId = state.slides[state.current]?.id;
     const supabase = createClient();
     const {
       data: { user },
@@ -104,7 +118,7 @@ export function Toolbar({ onExport }: { onExport: () => void }) {
       id: uid("l"),
       name: "Image",
       type: "image",
-      src: publicUrl,
+      src: workspaceAssetUrl(publicUrl),
       x: Math.round(width * 0.2),
       y: Math.round(height * 0.25),
       width: Math.round(width * 0.6),
@@ -114,35 +128,40 @@ export function Toolbar({ onExport }: { onExport: () => void }) {
       locked: false,
       cornerRadius: 0,
     };
-    addLayer(layer);
+    if (useEditorStore.getState().projectId === state.projectId && slideId) addLayer(layer, slideId);
   }
 
   async function generateAiImage() {
+    if (aiBusy) return;
+    const state = useEditorStore.getState();
+    const slideId = state.slides[state.current]?.id;
+    if (!slideId) return;
     setAiBusy(true);
     setAiError(null);
     try {
       const res = await fetch("/api/ai/image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: aiPrompt }),
+        body: JSON.stringify({ prompt: aiPrompt, kind }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Generation failed");
+      if (!res.ok || !data.url) throw new Error(data.error ?? "Generation failed");
+      const size = Math.round(Math.min(width, height) * (kind === "icon" ? 0.22 : 0.5));
       const layer: ImageLayer = {
         id: uid("l"),
-        name: "AI image",
+        name: kind === "icon" ? "Generated icon" : kind === "illustration" ? "Generated illustration" : "Generated image",
         type: "image",
         src: data.url,
-        x: 0,
-        y: 0,
-        width,
-        height,
+        x: Math.round((width - size) / 2),
+        y: Math.round((height - size) / 2),
+        width: size,
+        height: size,
         rotation: 0,
         opacity: 1,
         locked: false,
         cornerRadius: 0,
       };
-      addLayer(layer);
+      if (useEditorStore.getState().projectId === state.projectId) addLayer(layer, slideId);
       setAiOpen(false);
       setAiPrompt("");
     } catch (e) {
@@ -153,25 +172,30 @@ export function Toolbar({ onExport }: { onExport: () => void }) {
   }
 
   return (
-    <div className="relative flex items-center gap-1 border-b border-neutral-800 bg-neutral-950 px-3 py-2">
-      <Link href="/dashboard" className={tbtn} title="Back to dashboard">
+    <div className="editor-toolbar relative flex shrink-0 items-center gap-1 overflow-x-auto border-b border-neutral-800 bg-neutral-950 px-3 py-2">
+      <Link href={guest ? "/" : "/dashboard"} className={`${tbtn} editor-toolbar-top`} title={guest ? "Back to home" : "Back to projects"} aria-label={guest ? "Back to home" : "Back to projects"}
+        onNavigate={(event) => {
+          if (useEditorStore.getState().dirty && !window.confirm("Leave before the latest changes are saved?")) event.preventDefault();
+        }}>
         <ArrowLeft size={16} />
       </Link>
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        className="w-56 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-neutral-100 outline-none hover:border-neutral-700 focus:border-indigo-500"
+        aria-label="Project title"
+        className="editor-toolbar-top editor-title w-56 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-neutral-100 outline-none hover:border-neutral-700 focus:border-indigo-500"
       />
-      <span className="mr-2 text-xs text-neutral-500">
-        {saveState === "saving" ? "Saving…" : dirty ? "Unsaved changes" : saveState === "error" ? "Save failed" : "Saved"}
+      <span className="editor-save-state mr-2 whitespace-nowrap text-xs text-neutral-500" aria-live="polite">
+        {saveState === "error" ? "Save failed" : saveState === "saving" ? "Saving…" : dirty ? "Unsaved changes" : guest ? "Saved in this browser" : local ? "Saved on this computer" : "Saved"}
       </span>
+      {!guest && saveState === "error" && <button type="button" className={tbtn} onClick={onRetrySave}>Retry save</button>}
 
       <div className="mx-2 h-5 w-px bg-neutral-800" />
 
-      <button className={tbtn} onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">
+      <button className={tbtn} onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
         <Undo2 size={16} />
       </button>
-      <button className={tbtn} onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Y)">
+      <button className={tbtn} onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Y)" aria-label="Redo">
         <Redo2 size={16} />
       </button>
 
@@ -183,7 +207,7 @@ export function Toolbar({ onExport }: { onExport: () => void }) {
       <button className={tbtn} onClick={addShape}>
         <Square size={16} /> Shape
       </button>
-      <button className={tbtn} onClick={() => fileRef.current?.click()}>
+      {!guest && <><button className={tbtn} onClick={() => fileRef.current?.click()}>
         <Upload size={16} /> Image
       </button>
       <input
@@ -201,47 +225,62 @@ export function Toolbar({ onExport }: { onExport: () => void }) {
         className={`${tbtn} text-indigo-300`}
         onClick={() => setAiOpen((v) => !v)}
       >
-        <Sparkles size={16} /> AI image
-      </button>
+        <Sparkles size={16} /> Generate visual
+      </button></>}
 
-      <div className="flex-1" />
+      <div className="editor-spacer flex-1" />
+      {guest && <button type="button" className={`${tbtn} editor-toolbar-top`} disabled={guest.busy} onClick={guest.save}>{guest.busy ? "Saving…" : "Save to workspace"}</button>}
+      {!guest && projectId && (dirty
+        ? <button type="button" className={`${tbtn} editor-toolbar-top`} disabled title="Wait for the latest slide changes to save">Publish</button>
+        : <Link href={`/publish?project=${projectId}`} className={`${tbtn} editor-toolbar-top`}>Publish</Link>)}
 
       <button
         onClick={onExport}
-        className="flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500"
+        className="editor-toolbar-top flex items-center gap-1.5 rounded-md bg-[var(--studio-blue)] px-3 py-1.5 text-sm font-medium text-[#fff] hover:bg-[var(--studio-blue-hover)]"
       >
         <Download size={15} /> Export
       </button>
 
       {aiOpen && (
-        <div className="absolute left-1/2 top-full z-20 mt-2 w-96 -translate-x-1/2 rounded-xl border border-neutral-700 bg-neutral-900 p-3 shadow-2xl">
-          <div className="mb-2 flex items-center gap-1.5 text-sm font-medium text-neutral-200">
-            <ImageIcon size={15} className="text-indigo-400" /> Generate an image with AI
+        <dialog ref={visualDialog} onCancel={(event) => { event.preventDefault(); if (!aiBusy) setAiOpen(false); }}
+          aria-labelledby="ai-image-title" className="fixed inset-0 m-auto w-[min(92vw,420px)] rounded-xl border border-neutral-700 bg-neutral-900 p-4 text-neutral-100 shadow-2xl backdrop:bg-black/75">
+          <div id="ai-image-title" className="mb-2 flex items-center gap-1.5 text-sm font-medium text-neutral-200">
+            <ImageIcon size={15} className="text-indigo-400" /> Generate a slide visual
           </div>
+          <label className="mb-3 block text-sm">Visual type
+            <select aria-label="Visual type" className="mt-1 w-full rounded-md border border-neutral-700 bg-neutral-950 p-2" value={kind}
+              disabled={aiBusy} onChange={(event) => setKind(event.target.value as typeof kind)}>
+              <option value="photo">Photo</option><option value="icon">Icon</option><option value="illustration">Illustration</option>
+            </select>
+          </label>
           <textarea
+            aria-label="AI image prompt"
             autoFocus
+            maxLength={2000}
+            disabled={aiBusy}
             className="mb-2 h-20 w-full resize-none rounded-md border border-neutral-700 bg-neutral-950 px-2 py-1.5 text-sm text-neutral-100 outline-none focus:border-indigo-500"
-            placeholder="e.g. abstract gradient waves, dark blue and purple, minimal"
+            placeholder="e.g. abstract gradient waves, dark blue and purple, minimal…"
             value={aiPrompt}
             onChange={(e) => setAiPrompt(e.target.value)}
           />
-          {aiError && <div className="mb-2 text-xs text-red-400">{aiError}</div>}
+          {aiError && <div role="alert" className="mb-2 text-xs text-red-400">{aiError}</div>}
           <div className="flex justify-end gap-2">
             <button
               className="rounded-md px-3 py-1.5 text-sm text-neutral-400 hover:bg-neutral-800"
               onClick={() => setAiOpen(false)}
+              disabled={aiBusy}
             >
               Cancel
             </button>
             <button
               disabled={aiBusy || !aiPrompt.trim()}
               onClick={generateAiImage}
-              className="flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-md bg-[var(--studio-blue)] px-3 py-1.5 text-sm font-medium text-[#fff] hover:bg-[var(--studio-blue-hover)] disabled:opacity-50"
             >
-              {aiBusy && <Loader2 size={14} className="animate-spin" />} Generate
+              {aiBusy && <Loader2 size={14} className="animate-spin" />} {aiBusy ? "Generating…" : "Add visual"}
             </button>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

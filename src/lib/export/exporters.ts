@@ -13,7 +13,7 @@ function downloadDataUrl(dataUrl: string, filename: string) {
   a.click();
 }
 
-function downloadBlob(blob: Blob, filename: string) {
+export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -22,8 +22,41 @@ function downloadBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-function safeName(title: string): string {
-  return title.replace(/[^\w\-]+/g, "-").replace(/-+/g, "-").toLowerCase() || "carousel";
+export function safeName(title: string): string {
+  return title.replace(/[^\w\-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "carousel";
+}
+
+type RenderOptions = {
+  slides: Slide[]; width: number; height: number; pixelRatio: number;
+  onProgress?: (done: number, total: number) => void;
+};
+
+export async function carouselPdf({ slides, width, height, pixelRatio, onProgress, compact = false }: RenderOptions & { compact?: boolean }): Promise<Blob> {
+  const pdf = await PDFDocument.create();
+  for (let i = 0; i < slides.length; i++) {
+    const dataUrl = await renderSlideToDataURL(slides[i], width, height, {
+      pixelRatio, mime: compact ? "image/jpeg" : "image/png", quality: compact ? 0.82 : undefined, requireImages: compact,
+    });
+    const image = compact ? await pdf.embedJpg(dataUrl) : await pdf.embedPng(dataUrl);
+    const page = pdf.addPage([width, height]);
+    page.drawImage(image, { x: 0, y: 0, width, height });
+    onProgress?.(i + 1, slides.length);
+  }
+  const bytes = await pdf.save();
+  return new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
+}
+
+export async function carouselShareImages({ title, slides, width, height, pixelRatio, onProgress }: RenderOptions & { title: string }): Promise<File[]> {
+  const files: File[] = [];
+  for (let i = 0; i < slides.length; i++) {
+    const dataUrl = await renderSlideToDataURL(slides[i], width, height, {
+      pixelRatio, mime: "image/jpeg", quality: 0.9, requireImages: true,
+    });
+    const blob = await (await fetch(dataUrl)).blob();
+    files.push(new File([blob], `${safeName(title)}-${String(i + 1).padStart(2, "0")}.jpg`, { type: "image/jpeg" }));
+    onProgress?.(i + 1, slides.length);
+  }
+  return files;
 }
 
 async function urlToDataUrl(src: string): Promise<string> {
@@ -45,23 +78,27 @@ export async function exportCarousel(opts: {
   height: number;
   format: ExportFormat;
   pixelRatio: number;
+  // Original 1-based slide numbers, so a partial export keeps its numbering.
+  slideNumbers?: number[];
   onProgress?: (done: number, total: number) => void;
 }): Promise<void> {
-  const { title, slides, width, height, format, pixelRatio, onProgress } = opts;
+  const { title, slides, width, height, format, pixelRatio, slideNumbers, onProgress } = opts;
   const name = safeName(title);
+  const numberOf = (i: number) => String(slideNumbers?.[i] ?? i + 1).padStart(2, "0");
 
   if (format === "png" || format === "jpg") {
     const mime = format === "png" ? "image/png" : "image/jpeg";
     if (slides.length === 1) {
       const dataUrl = await renderSlideToDataURL(slides[0], width, height, { pixelRatio, mime });
-      downloadDataUrl(dataUrl, `${name}.${format}`);
+      const suffix = slideNumbers?.length ? `-${numberOf(0)}` : "";
+      downloadDataUrl(dataUrl, `${name}${suffix}.${format}`);
       onProgress?.(1, 1);
       return;
     }
     const zip = new JSZip();
     for (let i = 0; i < slides.length; i++) {
       const dataUrl = await renderSlideToDataURL(slides[i], width, height, { pixelRatio, mime });
-      zip.file(`${name}-${String(i + 1).padStart(2, "0")}.${format}`, dataUrl.split(",")[1], {
+      zip.file(`${name}-${numberOf(i)}.${format}`, dataUrl.split(",")[1], {
         base64: true,
       });
       onProgress?.(i + 1, slides.length);
@@ -71,20 +108,11 @@ export async function exportCarousel(opts: {
   }
 
   if (format === "pdf") {
-    const pdf = await PDFDocument.create();
-    for (let i = 0; i < slides.length; i++) {
-      const dataUrl = await renderSlideToDataURL(slides[i], width, height, { pixelRatio });
-      const png = await pdf.embedPng(dataUrl);
-      const page = pdf.addPage([width, height]);
-      page.drawImage(png, { x: 0, y: 0, width, height });
-      onProgress?.(i + 1, slides.length);
-    }
-    const bytes = await pdf.save();
-    downloadBlob(new Blob([bytes as unknown as BlobPart], { type: "application/pdf" }), `${name}.pdf`);
+    downloadBlob(await carouselPdf({ slides, width, height, pixelRatio, onProgress }), `${name}.pdf`);
     return;
   }
 
-  // PPTX — native mapping so text stays editable in PowerPoint/Google Slides.
+  // PPTX native mapping keeps text editable in PowerPoint and Google Slides.
   const pres = new pptxgen();
   const wIn = width / 96;
   const hIn = height / 96;

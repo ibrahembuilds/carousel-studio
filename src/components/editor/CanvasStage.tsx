@@ -69,7 +69,7 @@ export function CanvasStage() {
   return (
     <div
       ref={containerRef}
-      className="relative flex-1 overflow-auto bg-neutral-900"
+      className="editor-canvas relative min-w-0 flex-1 overflow-auto bg-neutral-900"
     >
       <div
         className="absolute shadow-2xl"
@@ -156,8 +156,9 @@ export function CanvasStage() {
         )}
       </div>
 
-      <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-lg bg-neutral-800/90 px-2 py-1 text-sm text-neutral-200">
+      <div className="editor-zoom-controls absolute bottom-3 right-3 flex items-center gap-1 rounded-lg bg-neutral-800/90 px-2 py-1 text-sm text-neutral-200">
         <button
+          aria-label="Zoom out"
           className="px-2 py-0.5 hover:text-white"
           onClick={() => setZoom((z) => Math.max(0.3, +(z - 0.15).toFixed(2)))}
         >
@@ -165,12 +166,13 @@ export function CanvasStage() {
         </button>
         <span className="w-12 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
         <button
+          aria-label="Zoom in"
           className="px-2 py-0.5 hover:text-white"
           onClick={() => setZoom((z) => Math.min(3, +(z + 0.15).toFixed(2)))}
         >
           +
         </button>
-        <button className="px-2 py-0.5 hover:text-white" onClick={() => setZoom(1)}>
+        <button aria-label="Fit canvas" className="px-2 py-0.5 hover:text-white" onClick={() => setZoom(1)}>
           fit
         </button>
       </div>

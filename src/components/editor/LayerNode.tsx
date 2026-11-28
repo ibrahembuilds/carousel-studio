@@ -18,6 +18,18 @@ function shapeCornerRadius(layer: ShapeLayer): number {
   return layer.cornerRadius;
 }
 
+function coverCrop(image: HTMLImageElement | undefined, width: number, height: number) {
+  if (!image?.naturalWidth || !image.naturalHeight) return undefined;
+  const imageRatio = image.naturalWidth / image.naturalHeight;
+  const boxRatio = width / height;
+  if (imageRatio > boxRatio) {
+    const cropWidth = image.naturalHeight * boxRatio;
+    return { x: (image.naturalWidth - cropWidth) / 2, y: 0, width: cropWidth, height: image.naturalHeight };
+  }
+  const cropHeight = image.naturalWidth / boxRatio;
+  return { x: 0, y: (image.naturalHeight - cropHeight) / 2, width: image.naturalWidth, height: cropHeight };
+}
+
 export function LayerNode({ layer, isEditing, onSelect, onChange, onEditText }: Props) {
   const image = useImage(layer.type === "image" ? layer.src : undefined);
 
@@ -78,6 +90,7 @@ export function LayerNode({ layer, isEditing, onSelect, onChange, onEditText }: 
         image={image}
         width={layer.width}
         height={layer.height}
+        crop={coverCrop(image, layer.width, layer.height)}
         cornerRadius={layer.cornerRadius}
       />
     );

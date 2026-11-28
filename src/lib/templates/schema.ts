@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PlaybookId } from "./playbooks";
 
 // Slots let AI-generated copy flow into any template.
 export const slotSchema = z.enum([
@@ -66,6 +67,8 @@ export const slideSchema = z.object({
 
 export const projectDataSchema = z.object({
   slides: z.array(slideSchema),
+  caption: z.string().optional(),
+  visualNotice: z.string().optional(),
 });
 
 export type TextLayer = z.infer<typeof textLayerSchema>;
@@ -94,12 +97,23 @@ export type Template = {
   height: number;
   palette: Palette;
   slides: Slide[];
+  playbook?: PlaybookId;
 };
 
 // Copy produced by the AI Writer, mapped into template slots.
 export type CarouselCopy = {
   title: string;
-  slides: { headline: string; body?: string; cta?: string }[];
+  hooks?: string[];
+  slides: {
+    headline: string;
+    body?: string;
+    cta?: string;
+    icon?: string;
+    stat?: string;
+    emoji?: string;
+    visualType?: "icon" | "infographic" | "image" | "brand" | "emoji" | "none";
+    visualPrompt?: string;
+  }[];
   caption?: string;
   hashtags?: string[];
 };
@@ -112,4 +126,6 @@ export const FONTS = [
   "Playfair Display",
   "Georgia",
   "Arial",
+  "Arial Black",
+  "Courier New",
 ];

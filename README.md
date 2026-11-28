@@ -1,91 +1,38 @@
 # Carousel Studio
 
-**Open source (MIT)** — self-host it, fork it, build on it. Bring your own OpenRouter
-key and Supabase project; there are no pricing tiers and no lock-in.
+[Download for your laptop](https://github.com/ibrahembuilds/carousel-studio/releases/latest/download/carousel-studio.zip) · [View deployment instructions](DEPLOYMENT.md)
 
-The AI design studio for high-performing social media carousels. AI writes the copy
-using proven conversion frameworks, templates render it, a full canvas editor lets you
-change everything, and it exports to PNG / JPG / PDF / editable PPTX.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fibrahembuilds%2Fcarousel-studio&project-name=carousel-studio&repository-name=carousel-studio&env=STUDIO_PASSWORD%2CSTUDIO_SECRET&envDescription=Choose+a+random+workspace+password+of+at+least+24+characters+and+a+separate+random+32-character+key+for+encrypting+API+keys.&products=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fibrahembuilds%2Fcarousel-studio)
 
-**No pricing, no payments** — bring your own OpenRouter API key.
+Create editable social carousels from a brief, a template, or a conversation with your AI assistant. Studio supports Instagram, LinkedIn, X, TikTok, and Pinterest formats. Draft a hook, develop a single idea across the slides, and finish with a call to action. Edit on the canvas and export to PNG, JPG, PDF, or editable PowerPoint.
 
-## Features
+## Run on your laptop
 
-- **AI Writer** — Hook→Problem→Solution→CTA, AIDA, PAS, Before-After-Bridge, Listicle frameworks. Generates headlines, slide bodies, CTA, caption, and hashtags as structured JSON.
-- **AI Research** — optional web-aware research pass (e.g. `perplexity/sonar`) before writing.
-- **Every model, one key** — all text models on OpenRouter plus image-output models (e.g. `google/gemini-2.5-flash-image` / "Nano Banana"). Auto-routing per task with per-user overrides in Settings and per-generation overrides in the wizard.
-- **Canvas editor** — Konva-based: drag, resize, rotate, layers, inline text editing, fonts, colors, undo/redo, autosave, keyboard shortcuts (Del, Ctrl+Z/Y, Ctrl+D).
-- **AI editing on layers** — select text → shorter/longer/punchier/tone/translate; select an image → regenerate in place.
-- **Brand kits** — colors, fonts, logo, voice. Applied to templates and injected into every AI prompt.
-- **16 seed templates** across Instagram, LinkedIn, X, TikTok, Pinterest.
-- **Exports** — PNG/JPG (zipped for multi-slide), PDF, editable PPTX, at 1x–3x resolution.
-- **AI Copywriter** — captions (3 angles), hooks, hashtags; every result is editable inline and copyable, with one-click AI improvements (shorter, emojis, stronger hook, translate).
-- **Onboarding** — 60-second post-signup flow: brand setup → first carousel.
-- **Content calendar** — monthly calendar view of scheduled posts; direct social APIs marked coming soon.
-- **Analytics stub** — AI usage log per task/model.
+Install [Node.js 24 LTS](https://nodejs.org/) or later and extract the release ZIP. Open `Start Studio.cmd` on Windows. On macOS or Linux, run `bash scripts/start-local.sh` in the extracted folder. The launcher installs dependencies once and prints the local address. An optional first argument selects a different port.
 
-## Setup
+Open [your workspace](http://127.0.0.1:3000/dashboard). The app keeps projects, images, brand kits, model settings, and the publishing calendar in `.studio-data`. Stop Studio before copying the entire directory as a backup. Set `STUDIO_DATA_DIR` to save to another local folder.
 
-### 1. Supabase
+From a source checkout, `npm ci` and `npm run start:local` launch the same workspace. `npm run package:local` prepares a source ZIP in `public/downloads/`.
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor** and run the whole contents of `supabase/migrations/0001_init.sql`
-   (tables, RLS policies, storage buckets).
-3. In **Authentication → Providers**, email/password is on by default. Optionally enable
-   **Google** (add OAuth credentials) for the "Continue with Google" button.
-4. (Recommended for local dev) In **Authentication → Settings**, disable "Confirm email"
-   so signups log in immediately.
+## Deploy to your own account
 
-### 2. OpenRouter
+Open `/deploy` in Studio and paste a public GitHub or GitLab repository URL. Copy the two buttons into the public repository README or follow the links yourself.
 
-Create an API key at [openrouter.ai/keys](https://openrouter.ai/keys) and add some credits.
+- **Vercel** copies the repository into the user's Git account and offers a Neon Postgres database through Vercel Marketplace.
+- **Cloudflare** deploys a Worker with OpenNext. Supply a Neon Postgres connection string and the workspace secrets in the deployment flow.
 
-### 3. Environment
+Each deployment is one private workspace with its own data and password. See [deployment and connection setup](DEPLOYMENT.md).
 
-```bash
-cp .env.example .env.local
-```
+## Choose your AI
 
-Fill in:
+In **Settings → AI providers and models**, save a key from OpenRouter, Anthropic, or DeepSeek. Choose a writing model and a separate model for quick edits. Select an image-capable OpenRouter model for pictures and icons. Turn off **Generate images and icons** in the carousel creator to skip image requests. Provider calls use the API account attached to the selected key and may incur charges.
 
-```
-OPENROUTER_API_KEY=sk-or-v1-...
-NEXT_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
-```
+Claude Code and Codex can connect to Studio's local MCP address. ChatGPT and Claude web can connect to a hosted copy when their MCP integration is available. Ask your assistant to write a draft and give you a Studio editor link. ChatGPT images created in your conversation can be uploaded to the slide editor. Open `/connect` for client-specific instructions.
 
-### 4. Run
+## What you can do
 
-```bash
-npm install
-npm run dev
-```
-
-Open http://localhost:3000, sign up, and create your first carousel.
-
-## Default model routing
-
-| Task | Default model | Change it |
-| --- | --- | --- |
-| Writing | `anthropic/claude-sonnet-4.5` | Settings → AI model routing |
-| Research | `perplexity/sonar` | any `:online` model works |
-| Images | `openai/gpt-5.4-image-2` | must be an image-output model (Gemini image models also work) |
-| Quick edits | `google/gemini-2.5-flash` | any fast/cheap model |
-
-Flux, Ideogram, and Recraft are not on OpenRouter; the image layer is isolated in
-`src/lib/ai/openrouter.ts` (`generateImage`) so a fal.ai/Replicate provider can be added
-later without touching the rest of the app.
-
-## Architecture
-
-```
-src/lib/templates/schema.ts   ← one zod schema shared by templates, editor, exports
-src/lib/templates/seeds.ts    ← 16 starter templates (cover/content/CTA blueprints)
-src/lib/templates/mapCopy.ts  ← maps AI copy into template slots + font auto-fit
-src/lib/ai/                   ← OpenRouter client, task routing, framework prompts
-src/app/api/ai/               ← write / image / models / edit (key stays server-side)
-src/stores/editorStore.ts     ← zustand editor state + undo/redo history
-src/components/editor/        ← Konva canvas, panels, toolbar, export dialog
-src/lib/export/               ← offscreen renderer, PNG/JPG/PDF/PPTX exporters
-supabase/migrations/          ← schema + RLS + storage policies
-```
+- Browse finished template examples, then open any design with editable layers.
+- Write carousel scripts, captions, hooks, and calls to action. Use brand colors, fonts, and voice from your brand kit.
+- Generate new visuals or upload your own. Reorder slides, edit individual layers, and autosave changes.
+- Plan social posts on a calendar, download export packages, or connect a LinkedIn app for direct document posting.

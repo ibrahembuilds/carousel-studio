@@ -36,12 +36,14 @@ export function SlidePreview({
               style={{
                 ...base,
                 color: l.fill,
-                fontFamily: l.fontFamily,
+                fontFamily: `${l.fontFamily}, ${l.fontFamily === "Playfair Display" ? "Georgia, serif" : "Arial, sans-serif"}`,
                 fontSize: Math.max(2, l.fontSize * scale),
                 fontWeight: l.fontStyle.includes("bold") ? 700 : 400,
                 fontStyle: l.fontStyle.includes("italic") ? "italic" : "normal",
                 textAlign: l.align,
                 lineHeight: l.lineHeight,
+                whiteSpace: "pre-wrap",
+                overflowWrap: "anywhere",
                 overflow: "hidden",
               }}
             >

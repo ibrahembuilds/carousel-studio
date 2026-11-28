@@ -2,32 +2,56 @@
   "name": "carousel-studio",
   "version": "0.1.0",
   "private": true,
+  "engines": { "node": ">=24" },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start"
+    "dev": "node node_modules/next/dist/bin/next dev --webpack --hostname 127.0.0.1",
+    "build": "node node_modules/next/dist/bin/next build --webpack",
+    "start": "node node_modules/next/dist/bin/next start --hostname 127.0.0.1",
+    "start:local": "node scripts/start-local.mjs",
+    "package:local": "node scripts/package-local.mjs",
+    "build:cloudflare": "node scripts/cloudflare.mjs",
+    "preview:cloudflare": "node scripts/cloudflare.mjs preview",
+    "deploy": "node scripts/cloudflare.mjs deploy"
+  },
+  "cloudflare": {
+    "bindings": {
+      "DATABASE_URL": { "description": "Enter a Neon Postgres connection string for this workspace." },
+      "STUDIO_PASSWORD": { "description": "Generate a random workspace password of at least 24 characters." },
+      "STUDIO_SECRET": { "description": "Generate a different random secret of at least 32 characters. This encrypts saved AI keys." }
+    }
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.47.10",
     "jszip": "^3.10.1",
     "konva": "^9.3.18",
     "lucide-react": "^0.468.0",
-    "next": "^15.3.3",
+    "next": "^16.4.6",
     "pdf-lib": "^1.17.1",
     "pptxgenjs": "^3.12.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-konva": "^19.0.1",
-    "zod": "^3.24.1",
+    "zod": "^4.6.7",
     "zustand": "^5.0.2"
   },
+  "overrides": {
+    "adm-zip": "^0.6.1",
+    "baseline-browser-mapping": "^2.11.0",
+    "image-size": "^2.2.0",
+    "nanoid@3": "^3.3.18",
+    "source-map-js": "^1.2.2"
+  },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.20.19",
     "@tailwindcss/postcss": "^4.0.0",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "rclone.js": "^0.6.6",
     "tailwindcss": "^4.0.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.169.0"
   }
 }

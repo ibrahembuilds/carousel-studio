@@ -1,30 +1,17 @@
 import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 
+const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+
 export const metadata: Metadata = {
-  title: "Carousel Studio",
-  description:
-    "The AI design studio for high-performing social media carousels. Write, design, edit, and export — powered by any model on OpenRouter.",
+  title: "Carousel Studio | AI carousels, fully editable",
+  description: "Turn one idea into a polished, editable social media carousel.",
   icons: { icon: "/logo.png" },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <html lang="en">
-      <head>
-        {/* Fonts must be document-loaded so the Konva canvas can render them */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400&family=Poppins:ital,wght@0,400;0,700;1,400&family=Space+Grotesk:wght@400;700&family=DM+Sans:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="antialiased" suppressHydrationWarning>
-        {children}
-      </body>
-    </html>
-  );
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning><body className={`${geist.variable} ${geistMono.variable} antialiased`} suppressHydrationWarning><Script id="theme-init" strategy="beforeInteractive">{`(function(){try{var c=localStorage.getItem('carousel-theme')||'system';var d=c==='dark'||(c==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.dataset.themeChoice=c}catch(e){}})()`}</Script>{children}</body></html>;
 }

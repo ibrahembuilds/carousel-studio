@@ -1,11 +1,27 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { generateImage } from "@/lib/ai/openrouter";
+import { generateImage } from "@/lib/ai/gateway";
 import { logGeneration, resolveModel } from "@/lib/ai/routing";
 import { buildImagePrompt } from "@/lib/ai/prompts";
 import { uid } from "@/lib/utils";
+import { z } from "zod";
+import { workspaceAssetUrl } from "@/lib/workspace/mode";
 
 export const maxDuration = 120;
+
+const requestSchema = z.object({
+  prompt: z.string().trim().min(1).max(2000),
+  model: z.string().trim().max(160).optional(),
+  style: z.string().trim().max(400).optional(),
+  brandColors: z.array(z.string().max(24)).max(12).optional(),
+  kind: z.enum(["photo", "icon", "illustration"]).optional(),
+});
+
+const styles = {
+  photo: "Editorial photograph, natural light and a clear focal point.",
+  icon: "A single bold icon in a square tile, centered, with a simple silhouette, plain solid background and ample padding. Readable at small sizes.",
+  illustration: "Editorial illustration with a clear focal point. Use simple shapes and an uncluttered composition.",
+};
 
 export async function POST(req: Request) {
   const supabase = await createClient();
@@ -14,15 +30,11 @@ export async function POST(req: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
-  const body = (await req.json()) as {
-    prompt: string;
-    model?: string;
-    style?: string;
-    brandColors?: string[];
-  };
-  if (!body.prompt?.trim()) {
-    return NextResponse.json({ error: "Prompt is required" }, { status: 400 });
+  const request = requestSchema.safeParse(await req.json().catch(() => null));
+  if (!request.success) {
+    return NextResponse.json({ error: "Enter a visual description of up to 2,000 characters." }, { status: 400 });
   }
+  const body = request.data;
 
   const model = await resolveModel(supabase, user.id, "image", body.model);
   try {
@@ -30,16 +42,16 @@ export async function POST(req: Request) {
       model,
       prompt: buildImagePrompt({
         prompt: body.prompt,
-        style: body.style,
+        style: [body.kind && styles[body.kind], body.style].filter(Boolean).join(" "),
         brandColors: body.brandColors,
       }),
     });
 
     // dataUrl: data:image/png;base64,....
-    const match = dataUrl.match(/^data:(image\/\w+);base64,(.+)$/s);
+    const match = dataUrl.match(/^data:(image\/(?:png|jpeg|webp|gif));base64,(.+)$/s);
     if (!match) throw new Error("Unexpected image format from model");
     const [, mime, b64] = match;
-    const ext = mime.split("/")[1] ?? "png";
+    const ext = mime.split("/")[1];
     const path = `${user.id}/${uid("img")}.${ext}`;
 
     const { error: uploadError } = await supabase.storage
@@ -52,7 +64,7 @@ export async function POST(req: Request) {
     } = supabase.storage.from("generated-images").getPublicUrl(path);
 
     await logGeneration(supabase, user.id, "image", model, "success", usage);
-    return NextResponse.json({ url: publicUrl, model });
+    return NextResponse.json({ url: workspaceAssetUrl(publicUrl), model });
   } catch (e) {
     await logGeneration(supabase, user.id, "image", model, "error", undefined, String(e));
     return NextResponse.json({ error: String(e) }, { status: 500 });

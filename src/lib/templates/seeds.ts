@@ -1,4 +1,5 @@
 import type { Palette, Slide, Template, TextLayer, ShapeLayer } from "./schema";
+import { EDITORIAL_TEMPLATES } from "./editorial";
 
 // ---------- layer factories ----------
 let n = 0;
@@ -67,6 +68,11 @@ const PALETTES: Record<string, Palette> = {
   crimson: { bg: "#fef2f2", primary: "#991b1b", text: "#450a0a", accent: "#ef4444", muted: "#9f8383" },
   slatePro: { bg: "#ffffff", primary: "#0f172a", text: "#0f172a", accent: "#3b82f6", muted: "#64748b" },
   sunset: { bg: "#1c1210", primary: "#f97316", text: "#fff7ed", accent: "#fdba74", muted: "#a8a29e" },
+  electric: { bg: "#10111a", primary: "#7c3aed", text: "#f5f3ff", accent: "#d8ff5f", muted: "#a5a6b2" },
+  lavender: { bg: "#f3efff", primary: "#5b21b6", text: "#2e1065", accent: "#a78bfa", muted: "#766b8d" },
+  lemon: { bg: "#fffceb", primary: "#151515", text: "#151515", accent: "#e4ff4f", muted: "#6f705f" },
+  ocean: { bg: "#e9fbff", primary: "#075985", text: "#083344", accent: "#22d3ee", muted: "#617c83" },
+  premiumBusiness: { bg: "#0b0b0c", primary: "#0b0b0c", text: "#f7f4ed", accent: "#f3a63a", muted: "#a6a39d" },
 };
 
 // ---------- layout styles ----------
@@ -180,7 +186,7 @@ function editorialStyle(w: number, h: number, p: Palette): Slide[] {
   const rule = (y: number) => shape({ x: m, y, width: cw, height: 4, fill: p.text, opacity: 0.25, name: "Rule" });
   const cover = slide(p.bg, [
     rule(m),
-    text({ slot: "kicker", text: "No. 01 — Essay", x: m, y: m + 28, width: cw, height: 40, fontSize: 28, fill: p.muted, fontFamily: "Georgia" }),
+    text({ slot: "kicker", text: "No. 01 / Essay", x: m, y: m + 28, width: cw, height: 40, fontSize: 28, fill: p.muted, fontFamily: "Georgia" }),
     text({ slot: "headline", text: "An elegant idea, stated plainly", x: m, y: Math.round(h * 0.3), width: cw, height: Math.round(h * 0.36), fontSize: Math.round(w * 0.075), fill: p.text, fontFamily: "Playfair Display", lineHeight: 1.15, align: "center" }),
     rule(h - m - 4),
   ]);
@@ -195,6 +201,101 @@ function editorialStyle(w: number, h: number, p: Palette): Slide[] {
     text({ slot: "cta", text: "Follow for the next essay", x: m, y: Math.round(h * 0.56), width: cw, height: Math.round(h * 0.1), fontSize: Math.round(w * 0.032), fill: p.muted, align: "center", fontFamily: "Georgia" }),
   ]);
   return [cover, content, cta];
+}
+
+function premiumBusinessStyle(w: number, h: number, p: Palette): Slide[] {
+  const ink = "#0b0b0c";
+  const paper = "#f6f3ec";
+  const amber = p.accent;
+  const white = "#ffffff";
+  const gray = "#9b9a96";
+  const zone = (x: number, y: number, width: number, height: number, name: string) =>
+    shape({ x, y, width, height, fill: "#1d1d20", name: `Visual zone ${name}`, cornerRadius: 0 });
+  const rule = (x: number, y: number, width: number, color = amber, height = 8) =>
+    shape({ x, y, width, height, fill: color, name: "Editorial rule" });
+  const dots = (startX: number, startY: number, color: string) =>
+    Array.from({ length: 12 }, (_, index) => shape({
+      x: startX + (index % 4) * 26,
+      y: startY + Math.floor(index / 4) * 26,
+      width: 7,
+      height: 7,
+      shape: "circle",
+      fill: color,
+      name: "Dot motif",
+    }));
+
+  const cover = slide(ink, [
+    zone(610, 0, 470, h, "cover portrait"),
+    shape({ x: 592, y: 0, width: 18, height: h, fill: amber, name: "Accent rail" }),
+    ...dots(72, 88, amber),
+    text({ slot: "kicker", text: "BUSINESS / 01", x: 72, y: 86, width: 440, height: 54, fontSize: 29, fontStyle: "bold", fill: amber }),
+    text({ slot: "headline", text: "BUILD A BRAND PEOPLE REMEMBER", x: 72, y: 278, width: 500, height: 490, fontFamily: "Arial Black", fontSize: 76, fontStyle: "bold", fill: white, lineHeight: 0.98 }),
+    text({ slot: "body", text: "A practical visual system for a business that wants to lead its category.", x: 72, y: 840, width: 470, height: 220, fontSize: 36, fill: gray, lineHeight: 1.35 }),
+    rule(72, 1138, 250),
+    text({ slot: "pagenum", text: "01 / 07", x: 72, y: 1175, width: 300, height: 50, fontSize: 26, fill: white, fontStyle: "bold" }),
+  ]);
+
+  const splitPortrait = slide(paper, [
+    zone(0, 0, 455, h, "left portrait"),
+    shape({ x: 455, y: 0, width: 18, height: h, fill: amber, name: "Accent rail" }),
+    text({ slot: "kicker", text: "THE FOUNDATION", x: 535, y: 92, width: 430, height: 50, fontSize: 27, fontStyle: "bold", fill: amber }),
+    text({ slot: "headline", text: "CLARITY BEFORE DECORATION", x: 535, y: 230, width: 470, height: 390, fontFamily: "Arial Black", fontSize: 76, fontStyle: "bold", fill: ink, lineHeight: 0.96 }),
+    text({ slot: "body", text: "Start with the one thing your audience should understand, then build every visual choice around it.", x: 535, y: 710, width: 440, height: 300, fontSize: 34, fill: "#4c4a46", lineHeight: 1.42 }),
+    ...dots(820, 1080, ink),
+    text({ slot: "pagenum", text: "02 / 07", x: 535, y: 1180, width: 250, height: 46, fontSize: 25, fill: ink, fontStyle: "bold" }),
+  ]);
+
+  const darkFeature = slide(ink, [
+    shape({ x: 0, y: 0, width: w, height: 26, fill: amber, name: "Top accent" }),
+    text({ slot: "kicker", text: "MAKE IT DISTINCT", x: 70, y: 88, width: 420, height: 48, fontSize: 27, fontStyle: "bold", fill: amber }),
+    text({ slot: "headline", text: "ONE STRONG IDEA PER SLIDE", x: 70, y: 210, width: 910, height: 270, fontFamily: "Arial Black", fontSize: 79, fontStyle: "bold", fill: white, lineHeight: 0.96 }),
+    text({ slot: "body", text: "Use contrast, scale, and a focused visual so the message lands before the reader starts swiping.", x: 70, y: 520, width: 440, height: 300, fontSize: 33, fill: gray, lineHeight: 1.42 }),
+    zone(565, 520, 515, 670, "right feature"),
+    shape({ x: 525, y: 520, width: 20, height: 670, fill: amber, name: "Feature rail" }),
+    ...dots(72, 1040, amber),
+    text({ slot: "pagenum", text: "03 / 07", x: 70, y: 1190, width: 250, height: 44, fontSize: 25, fill: white, fontStyle: "bold" }),
+  ]);
+
+  const wideImage = slide(ink, [
+    zone(0, 0, w, 535, "wide editorial"),
+    shape({ x: 0, y: 515, width: w, height: 20, fill: amber, name: "Image divider" }),
+    text({ slot: "kicker", text: "CONSISTENCY", x: 70, y: 610, width: 370, height: 48, fontSize: 27, fontStyle: "bold", fill: amber }),
+    text({ slot: "headline", text: "REPEAT THE SYSTEM, NOT THE LAYOUT", x: 70, y: 700, width: 930, height: 250, fontFamily: "Arial Black", fontSize: 77, fontStyle: "bold", fill: white, lineHeight: 0.98 }),
+    text({ slot: "body", text: "Keep the same colors, typography, and details while changing the composition from slide to slide.", x: 70, y: 1010, width: 760, height: 170, fontSize: 32, fill: gray, lineHeight: 1.38 }),
+    text({ slot: "pagenum", text: "04 / 07", x: 850, y: 1190, width: 160, height: 44, fontSize: 25, fill: white, align: "right", fontStyle: "bold" }),
+  ]);
+
+  const statement = slide(paper, [
+    shape({ x: 0, y: 0, width: 36, height: h, fill: amber, name: "Left accent" }),
+    text({ slot: "kicker", text: "EARN ATTENTION", x: 78, y: 92, width: 390, height: 48, fontSize: 27, fontStyle: "bold", fill: amber }),
+    text({ slot: "headline", text: "SHOW THE HUMAN SIDE OF THE BUSINESS", x: 78, y: 240, width: 455, height: 500, fontFamily: "Arial Black", fontSize: 75, fontStyle: "bold", fill: ink, lineHeight: 0.95 }),
+    text({ slot: "body", text: "Real people, products, and situations create trust faster than generic decoration.", x: 78, y: 840, width: 430, height: 220, fontSize: 33, fill: "#4c4a46", lineHeight: 1.42 }),
+    zone(570, 165, 510, 1015, "right portrait"),
+    rule(78, 1125, 240, ink, 6),
+    text({ slot: "pagenum", text: "05 / 07", x: 78, y: 1170, width: 240, height: 44, fontSize: 25, fill: ink, fontStyle: "bold" }),
+  ]);
+
+  const proof = slide(ink, [
+    zone(65, 180, 430, 920, "left proof"),
+    shape({ x: 475, y: 180, width: 18, height: 920, fill: amber, name: "Proof rail" }),
+    text({ slot: "kicker", text: "PROOF / PROCESS", x: 550, y: 190, width: 400, height: 48, fontSize: 27, fontStyle: "bold", fill: amber }),
+    text({ slot: "headline", text: "TURN THE IDEA INTO A CLEAR NEXT STEP", x: 550, y: 330, width: 470, height: 430, fontFamily: "Arial Black", fontSize: 72, fontStyle: "bold", fill: white, lineHeight: 0.96 }),
+    text({ slot: "body", text: "Close the loop with a useful action the reader can take immediately.", x: 550, y: 830, width: 430, height: 190, fontSize: 33, fill: gray, lineHeight: 1.42 }),
+    ...dots(810, 1080, amber),
+    text({ slot: "pagenum", text: "06 / 07", x: 550, y: 1170, width: 250, height: 44, fontSize: 25, fill: white, fontStyle: "bold" }),
+  ]);
+
+  const cta = slide(amber, [
+    shape({ x: 0, y: 0, width: 285, height: h, fill: ink, name: "CTA block" }),
+    ...dots(86, 110, white),
+    text({ slot: "kicker", text: "YOUR NEXT MOVE", x: 350, y: 160, width: 560, height: 60, fontSize: 30, fontStyle: "bold", fill: ink }),
+    text({ slot: "headline", text: "BUILD THE BRAND PEOPLE CHOOSE", x: 350, y: 350, width: 640, height: 430, fontFamily: "Arial Black", fontSize: 89, fontStyle: "bold", fill: ink, lineHeight: 0.94 }),
+    text({ slot: "cta", text: "Save this carousel. Start with one slide today.", x: 350, y: 870, width: 590, height: 180, fontSize: 37, fill: ink, lineHeight: 1.35 }),
+    rule(350, 1110, 360, ink, 8),
+    text({ slot: "pagenum", text: "07 / 07", x: 350, y: 1150, width: 250, height: 50, fontSize: 26, fill: ink, fontStyle: "bold" }),
+  ]);
+
+  return [cover, splitPortrait, darkFeature, wideImage, statement, proof, cta];
 }
 
 // ---------- template registry ----------
@@ -221,25 +322,35 @@ const make = (
 });
 
 export const SEED_TEMPLATES: Template[] = [
+  ...EDITORIAL_TEMPLATES,
   // Instagram 1080×1350
+  make("ig-premium-business", "Business Editorial", "business", "instagram", 1080, 1350, premiumBusinessStyle, PALETTES.premiumBusiness),
   make("ig-minimal-night", "Midnight Minimal", "personal-branding", "instagram", 1080, 1350, minimalStyle, PALETTES.indigoNight),
   make("ig-minimal-paper", "Paper Minimal", "education", "instagram", 1080, 1350, minimalStyle, PALETTES.paper),
   make("ig-bold-sunset", "Sunset Bold", "marketing", "instagram", 1080, 1350, boldBlockStyle, PALETTES.sunset),
   make("ig-card-slate", "Clean Card", "business", "instagram", 1080, 1350, cardStyle, PALETTES.slatePro),
   make("ig-editorial", "The Essay", "personal-branding", "instagram", 1080, 1350, editorialStyle, PALETTES.paper),
+  make("ig-electric-split", "Electric Playbook", "technology", "instagram", 1080, 1350, splitStyle, PALETTES.electric),
+  make("ig-lemon-card", "Lemon Notes", "education", "instagram", 1080, 1350, cardStyle, PALETTES.lemon),
+  make("ig-lavender-editorial", "Lavender Journal", "personal-branding", "instagram", 1080, 1350, editorialStyle, PALETTES.lavender),
   // LinkedIn 1080×1350
+  make("li-premium-business", "Business Editorial", "business", "linkedin", 1080, 1350, premiumBusinessStyle, PALETTES.premiumBusiness),
   make("li-split-slate", "Consultant Split", "business", "linkedin", 1080, 1350, splitStyle, PALETTES.slatePro),
   make("li-minimal-slate", "Executive Minimal", "business", "linkedin", 1080, 1350, minimalStyle, PALETTES.slatePro),
   make("li-bold-crimson", "Crimson Bold", "marketing", "linkedin", 1080, 1350, boldBlockStyle, PALETTES.crimson),
   make("li-card-mint", "Mint Card", "finance", "linkedin", 1080, 1350, cardStyle, PALETTES.mint),
   make("li-editorial-night", "Night Editorial", "technology", "linkedin", 1080, 1350, editorialStyle, PALETTES.indigoNight),
+  make("li-electric-bold", "Electric Authority", "technology", "linkedin", 1080, 1350, boldBlockStyle, PALETTES.electric),
+  make("li-ocean-split", "Ocean Framework", "business", "linkedin", 1080, 1350, splitStyle, PALETTES.ocean),
   // X 1600×900
   make("x-minimal-night", "X Thread Minimal", "technology", "x", 1600, 900, minimalStyle, PALETTES.indigoNight),
   make("x-bold-slate", "X Bold Blue", "marketing", "x", 1600, 900, boldBlockStyle, PALETTES.slatePro),
   make("x-split-sunset", "X Sunset Split", "ai", "x", 1600, 900, splitStyle, PALETTES.sunset),
+  make("x-electric-card", "X Electric Card", "technology", "x", 1600, 900, cardStyle, PALETTES.electric),
   // TikTok 1080×1920
   make("tt-bold-night", "TikTok Night", "fitness", "tiktok", 1080, 1920, boldBlockStyle, PALETTES.indigoNight),
   make("tt-card-crimson", "TikTok Card", "education", "tiktok", 1080, 1920, cardStyle, PALETTES.crimson),
+  make("tt-lemon-bold", "TikTok Lemon", "creator", "tiktok", 1080, 1920, boldBlockStyle, PALETTES.lemon),
   // Facebook 1080×1350
   make("fb-card-slate", "Facebook Card", "business", "facebook", 1080, 1350, cardStyle, PALETTES.slatePro),
   make("fb-minimal-sunset", "Facebook Sunset", "marketing", "facebook", 1080, 1350, minimalStyle, PALETTES.sunset),

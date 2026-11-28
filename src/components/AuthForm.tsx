@@ -1,18 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-
-const input =
-  "w-full rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2.5 text-sm text-neutral-100 outline-none focus:border-indigo-500";
+import { authDestination } from "@/lib/authDestination";
+import { StudioWordmark } from "@/components/StudioWordmark";
+import styles from "./AuthForm.module.css";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
-  const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") ?? "/dashboard";
+  const signup = mode === "signup";
+  const next = authDestination(params.get("next"), signup ? "/new" : "/dashboard");
+  const target = new URL(next, "https://studio.invalid");
+  const topic = target.pathname === "/start" ? target.searchParams.get("topic") : null;
+  const switchPath = signup ? "/login" : "/signup";
+  const switchHref = params.has("next") ? `${switchPath}?next=${encodeURIComponent(next)}` : switchPath;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,31 +24,31 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [error, setError] = useState<string | null>(params.get("error"));
   const [notice, setNotice] = useState<string | null>(null);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  function callbackUrl() {
+    const url = new URL("/auth/callback", location.origin);
+    url.searchParams.set("next", next);
+    return url.toString();
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
     setBusy(true);
     setError(null);
-    const supabase = createClient();
+    setNotice(null);
     try {
-      if (mode === "login") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const auth = createClient().auth;
+      if (signup) {
+        const { data, error } = await auth.signUp({ email, password, options: { emailRedirectTo: callbackUrl() } });
         if (error) throw error;
-        router.push(next);
-        router.refresh();
-      } else {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: `${location.origin}/auth/callback` },
-        });
-        if (error) throw error;
-        if (data.session) {
-          router.push("/onboarding");
-          router.refresh();
-        } else {
-          setNotice("Check your email to confirm your account, then sign in.");
+        if (!data.session) {
+          setNotice("Check your email. Open the confirmation link to continue.");
+          return;
         }
+      } else {
+        const { error } = await auth.signInWithPassword({ email, password });
+        if (error) throw error;
       }
+      window.location.assign(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -53,87 +57,42 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   async function google() {
-    const supabase = createClient();
-    await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
-      },
-    });
+    setBusy(true);
+    setError(null);
+    try {
+      const { error } = await createClient().auth.signInWithOAuth({
+        provider: "google", options: { redirectTo: callbackUrl() },
+      });
+      if (error) throw error;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setBusy(false);
+    }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-neutral-950 px-4">
-      <div className="w-full max-w-sm">
-        <Link href="/" className="mb-8 flex items-center justify-center gap-2 text-lg font-bold text-white">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="" className="h-8 w-8 rounded-lg" />
-          Carousel Studio
-        </Link>
-
-        <div className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-6">
-          <h1 className="mb-5 text-xl font-semibold text-white">
-            {mode === "login" ? "Welcome back" : "Create your account"}
-          </h1>
-
-          <form onSubmit={submit} className="space-y-3">
-            <input
-              type="email"
-              required
-              placeholder="Email"
-              className={input}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <input
-              type="password"
-              required
-              minLength={6}
-              placeholder="Password"
-              className={input}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            {error && <p className="text-sm text-red-400">{error}</p>}
-            {notice && <p className="text-sm text-emerald-400">{notice}</p>}
-            <button
-              disabled={busy}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-2.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
-            >
-              {busy && <Loader2 size={15} className="animate-spin" />}
-              {mode === "login" ? "Sign in" : "Sign up"}
-            </button>
-          </form>
-
-          <div className="my-4 flex items-center gap-3 text-xs text-neutral-600">
-            <div className="h-px flex-1 bg-neutral-800" /> or <div className="h-px flex-1 bg-neutral-800" />
-          </div>
-
-          <button
-            onClick={google}
-            className="w-full rounded-lg border border-neutral-700 py-2.5 text-sm text-neutral-200 hover:border-neutral-500"
-          >
-            Continue with Google
+    <main className={styles.page}>
+      <div className={styles.panel}>
+        <StudioWordmark />
+        <h1>{signup ? "Create your account" : "Welcome back"}</h1>
+        {topic && <aside className={styles.brief}><strong>Your carousel topic</strong><p>{topic}</p></aside>}
+        <form onSubmit={submit}>
+          <label htmlFor="auth-email">Email address</label>
+          <input id="auth-email" name="email" autoComplete="email" type="email" spellCheck={false} required
+            value={email} onChange={event => setEmail(event.target.value)} />
+          <label htmlFor="auth-password">Password</label>
+          <input id="auth-password" name="password" autoComplete={signup ? "new-password" : "current-password"}
+            type="password" minLength={6} required value={password} onChange={event => setPassword(event.target.value)} />
+          {error && <p role="alert" className={styles.error}>{error}</p>}
+          {notice && <p role="status" className={styles.notice}>{notice}</p>}
+          <button className={styles.primary} disabled={busy}>
+            {busy ? <Loader2 size={16} className="animate-spin" /> : null}
+            {signup ? "Create account" : "Sign in"} <ArrowRight size={15} />
           </button>
-        </div>
-
-        <p className="mt-5 text-center text-sm text-neutral-500">
-          {mode === "login" ? (
-            <>
-              No account?{" "}
-              <Link href="/signup" className="text-indigo-400 hover:underline">
-                Sign up
-              </Link>
-            </>
-          ) : (
-            <>
-              Already have an account?{" "}
-              <Link href="/login" className="text-indigo-400 hover:underline">
-                Sign in
-              </Link>
-            </>
-          )}
-        </p>
+        </form>
+        <div className={styles.or}>or</div>
+        <button className={styles.google} type="button" onClick={google} disabled={busy}>Continue with Google</button>
+        <p className={styles.switch}>{signup ? "Already have an account?" : "New to Carousel Studio?"} <Link href={switchHref}>{signup ? "Sign in" : "Create an account"}</Link></p>
       </div>
     </main>
   );

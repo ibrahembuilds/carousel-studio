@@ -1,6 +1,9 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseConfigured, supabaseKey, supabaseUrl } from "@/lib/env";
+import { authDestination } from "@/lib/authDestination";
+import { isLocalWorkspace, isPortableWorkspace } from "@/lib/workspace/mode";
+import { hasWorkspaceSession, workspaceCookie } from "@/lib/workspace/auth";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
@@ -17,8 +20,30 @@ const PROTECTED_PREFIXES = [
   "/copywriter",
 ];
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const path = request.nextUrl.pathname;
+  if (["/", "/try", "/examples", "/deploy", "/connect"].includes(path)) return response;
+  if (isPortableWorkspace()) {
+    const signedIn = hasWorkspaceSession(request.cookies.get(workspaceCookie)?.value);
+    if (path === "/signup") {
+      const url = request.nextUrl.clone(); url.pathname = "/login";
+      return NextResponse.redirect(url);
+    }
+    if (!signedIn && (PROTECTED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)) || path === "/start")) {
+      const url = request.nextUrl.clone(); url.pathname = "/login"; url.search = "";
+      url.searchParams.set("next", path + request.nextUrl.search);
+      return NextResponse.redirect(url);
+    }
+    if (signedIn && path === "/login") return NextResponse.redirect(new URL(authDestination(request.nextUrl.searchParams.get("next")), request.url));
+    return response;
+  }
+  if (isLocalWorkspace(request.headers.get("host"))) {
+    if (path === "/login" || path === "/signup" || path === "/auth/callback") {
+      return NextResponse.redirect(new URL(authDestination(request.nextUrl.searchParams.get("next")), request.url));
+    }
+    return response;
+  }
 
   // Not configured yet → send everything except /setup to the setup guide.
   if (!supabaseConfigured()) {
@@ -51,21 +76,20 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const path = request.nextUrl.pathname;
   const isProtected = PROTECTED_PREFIXES.some((p) => path.startsWith(p));
 
-  if (!user && isProtected) {
+  const starting = path === "/start";
+  if (!user && (isProtected || starting)) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("next", path);
+    url.pathname = starting ? "/signup" : "/login";
+    url.search = "";
+    url.searchParams.set("next", path + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
 
   if (user && (path === "/login" || path === "/signup")) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    url.search = "";
-    return NextResponse.redirect(url);
+    const dest = authDestination(request.nextUrl.searchParams.get("next"));
+    return NextResponse.redirect(new URL(dest, request.url));
   }
 
   return response;

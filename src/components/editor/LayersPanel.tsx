@@ -22,12 +22,13 @@ export function LayersPanel() {
   const layers = [...slide.layers].reverse();
 
   return (
-    <div className="flex w-56 flex-col border-r border-neutral-800 bg-neutral-950 text-sm">
+    <div className="editor-layers-panel flex h-full w-56 flex-col border-r border-neutral-800 bg-neutral-950 text-sm">
       <div className="border-b border-neutral-800 p-3">
         <div className="mb-1.5 text-xs font-medium uppercase tracking-wide text-neutral-500">
           Slide background
         </div>
         <input
+          aria-label="Slide background color"
           type="color"
           value={slide.background}
           onChange={(e) => setSlideBackground(e.target.value)}
@@ -56,51 +57,56 @@ export function LayersPanel() {
             </span>
             <button
               title={layer.locked ? "Unlock" : "Lock"}
+              aria-label={layer.locked ? `Unlock ${layer.name}` : `Lock ${layer.name}`}
               onClick={(e) => {
                 e.stopPropagation();
                 updateLayer(layer.id, { locked: !layer.locked });
               }}
-              className="hidden text-neutral-500 hover:text-white group-hover:block"
+              className="opacity-0 text-neutral-500 transition-opacity hover:text-white group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100"
             >
               {layer.locked ? <Lock size={13} /> : <LockOpen size={13} />}
             </button>
             <button
               title="Move up"
+              aria-label={`Move ${layer.name} up`}
               onClick={(e) => {
                 e.stopPropagation();
                 moveLayer(layer.id, "up");
               }}
-              className="hidden text-neutral-500 hover:text-white group-hover:block"
+              className="opacity-0 text-neutral-500 transition-opacity hover:text-white group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100"
             >
               <ArrowUp size={13} />
             </button>
             <button
               title="Move down"
+              aria-label={`Move ${layer.name} down`}
               onClick={(e) => {
                 e.stopPropagation();
                 moveLayer(layer.id, "down");
               }}
-              className="hidden text-neutral-500 hover:text-white group-hover:block"
+              className="opacity-0 text-neutral-500 transition-opacity hover:text-white group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100"
             >
               <ArrowDown size={13} />
             </button>
             <button
               title="Duplicate"
+              aria-label={`Duplicate ${layer.name}`}
               onClick={(e) => {
                 e.stopPropagation();
                 duplicateLayer(layer.id);
               }}
-              className="hidden text-neutral-500 hover:text-white group-hover:block"
+              className="opacity-0 text-neutral-500 transition-opacity hover:text-white group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100"
             >
               <Copy size={13} />
             </button>
             <button
               title="Delete"
+              aria-label={`Delete ${layer.name}`}
               onClick={(e) => {
                 e.stopPropagation();
                 removeLayer(layer.id);
               }}
-              className="hidden text-neutral-500 hover:text-red-400 group-hover:block"
+              className="opacity-0 text-neutral-500 transition-opacity hover:text-red-400 group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100"
             >
               <Trash2 size={13} />
             </button>
@@ -108,7 +114,7 @@ export function LayersPanel() {
         ))}
         {layers.length === 0 && (
           <div className="px-2 py-4 text-xs text-neutral-600">
-            No layers yet — add text or shapes from the toolbar.
+            No layers yet. Add text or shapes from the toolbar.
           </div>
         )}
       </div>

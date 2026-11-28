@@ -8,3 +8,13 @@ build/
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+.runtime*.log
+.studio-data/
+.open-next/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+/public/downloads/*.zip
+/output/carousel-studio.zip
+/output/research/

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { chatCompletion } from "@/lib/ai/openrouter";
+import { chatCompletion } from "@/lib/ai/gateway";
 import { logGeneration, resolveModel } from "@/lib/ai/routing";
 import { buildEditMessages, type EditAction } from "@/lib/ai/prompts";
 

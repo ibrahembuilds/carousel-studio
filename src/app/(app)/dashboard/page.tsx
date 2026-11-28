@@ -1,33 +1,34 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ArrowRight, Layers3, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { ProjectsGrid } from "@/components/ProjectsGrid";
+import styles from "@/components/Workspace.module.css";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const { data: projects } = await supabase
+  const { data: projects, error } = await supabase
     .from("projects")
     .select("id, title, platform, width, height, data, updated_at")
     .order("updated_at", { ascending: false });
 
   return (
-    <div className="p-8">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Your carousels</h1>
-          <p className="mt-1 text-sm text-neutral-500">
-            {projects?.length ?? 0} project{(projects?.length ?? 0) === 1 ? "" : "s"}
-          </p>
+    <section className={styles.library} aria-labelledby="project-library-title">
+      <header className={styles.heading}>
+        <h1 id="project-library-title">Your projects</h1>
+        <Link href="/new" className={styles.create}><Plus size={17} aria-hidden="true" /> New carousel</Link>
+      </header>
+      {error ? (
+        <p className={styles.message} role="alert">Your projects couldn’t be loaded. Refresh the page to try again.</p>
+      ) : projects?.length ? (
+        <ProjectsGrid projects={projects} />
+      ) : (
+        <div className={styles.empty}>
+          <Layers3 size={32} strokeWidth={1.5} aria-hidden="true" />
+          <h2>Your first carousel starts here</h2>
+          <p>Start with an idea or choose a template. Your saved work will appear here.</p>
+          <Link href="/templates">Browse templates <ArrowRight size={15} aria-hidden="true" /></Link>
         </div>
-        <Link
-          href="/new"
-          className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
-        >
-          <Plus size={15} /> New carousel
-        </Link>
-      </div>
-
-      <ProjectsGrid projects={projects ?? []} />
-    </div>
+      )}
+    </section>
   );
 }

@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { chatCompletion, extractJson } from "@/lib/ai/openrouter";
+import { extractJson } from "@/lib/ai/openrouter";
+import { chatCompletion } from "@/lib/ai/gateway";
 import { logGeneration, resolveModel } from "@/lib/ai/routing";
+import { z } from "zod";
+import { getPlatform } from "@/lib/templates/platforms";
+import { formatCaption, socialCopySchema } from "@/lib/socialCopy";
 
 export const maxDuration = 90;
 
@@ -10,22 +14,35 @@ const SCHEMA = {
   schema: {
     type: "object",
     additionalProperties: false,
-    required: ["captions", "hooks", "hashtags"],
+    required: ["drafts", "hashtags"],
     properties: {
-      captions: {
+      drafts: {
         type: "array",
-        items: { type: "string" },
-        description: "3 complete post captions, distinct angles",
-      },
-      hooks: {
-        type: "array",
-        items: { type: "string" },
-        description: "5 scroll-stopping opening lines",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["angle", "hook", "flow", "cta"],
+          properties: {
+            angle: { type: "string" },
+            hook: { type: "string" },
+            flow: { type: "array", items: { type: "string" } },
+            cta: { type: "string" },
+          },
+        },
       },
       hashtags: { type: "array", items: { type: "string" } },
     },
   },
 };
+
+const requestSchema = z.object({
+  topic: z.string().trim().min(1).max(6000),
+  platform: z.string().optional(),
+  tone: z.string().trim().max(50).optional(),
+  goal: z.string().trim().max(250).optional(),
+  brandKitId: z.string().uuid().optional(),
+  model: z.string().trim().max(160).optional(),
+});
 
 export async function POST(req: Request) {
   const supabase = await createClient();
@@ -34,16 +51,11 @@ export async function POST(req: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
-  const body = (await req.json()) as {
-    topic: string;
-    platform?: string;
-    tone?: string;
-    brandKitId?: string;
-    model?: string;
-  };
-  if (!body.topic?.trim()) {
-    return NextResponse.json({ error: "Topic is required" }, { status: 400 });
+  const request = requestSchema.safeParse(await req.json().catch(() => null));
+  if (!request.success) {
+    return NextResponse.json({ error: "Enter a topic or draft of up to 6,000 characters and check the writing options." }, { status: 400 });
   }
+  const body = request.data;
 
   let brandVoice: string | null = null;
   if (body.brandKitId) {
@@ -64,27 +76,29 @@ export async function POST(req: Request) {
           role: "system",
           content: [
             "You are an elite social media copywriter.",
-            `Write for ${body.platform ?? "instagram"}.`,
+            `Write for ${getPlatform(body.platform ?? "").name}.`,
             body.tone ? `Tone: ${body.tone}.` : "",
             brandVoice ? `Brand voice: ${brandVoice}` : "",
-            "Produce 3 distinct full captions (different angles: story, tips, contrarian), 5 scroll-stopping hooks, and 10-15 relevant hashtags without the # symbol.",
-            "Captions should be ready to paste: line breaks, a hook first line, and a call to action at the end. No hashtags inside captions.",
+            "Produce 3 caption drafts with distinct angles, each with a short angle label, a specific hook, 2–4 short paragraphs that build on each other, and one clear call to action. Show a concrete action, objection or example from the brief. Keep the same desired action across angles. Preserve supplied facts and avoid invented metrics, quotes, customer results, and personal experiences.",
+            "Make the copy ready to post, with no section labels inside the copy. Offer up to 8 relevant hashtags separately.",
             "Respond ONLY with JSON matching the schema.",
           ]
             .filter(Boolean)
             .join("\n"),
         },
-        { role: "user", content: `Topic: ${body.topic}` },
+        { role: "user", content: `Topic or draft:\n${body.topic}\n\nDesired action: ${body.goal || "Choose one relevant next step."}` },
       ],
       jsonSchema: { name: SCHEMA.name, schema: SCHEMA.schema as unknown as Record<string, unknown> },
     });
-    const copy = extractJson<{ captions: string[]; hooks: string[]; hashtags: string[] }>(
-      result.content
-    );
+    const copy = socialCopySchema.parse(extractJson(result.content));
     await logGeneration(supabase, user.id, "write", model, "success", result.usage);
-    return NextResponse.json({ ...copy, model });
+    return NextResponse.json({
+      ...copy, model,
+      captions: copy.drafts.map(({ hook, flow, cta }) => formatCaption(hook, flow, cta)),
+      hooks: copy.drafts.map(({ hook }) => hook),
+    });
   } catch (e) {
     await logGeneration(supabase, user.id, "write", model, "error", undefined, String(e));
-    return NextResponse.json({ error: String(e) }, { status: 500 });
+    return NextResponse.json({ error: e instanceof z.ZodError ? "The AI returned an incomplete draft. Try generating again." : (e instanceof Error ? e.message : "Writing failed.") }, { status: 500 });
   }
 }
