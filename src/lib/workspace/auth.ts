@@ -45,7 +45,10 @@ export function workspaceOrigin(request: Request) {
   const url = new URL(request.url);
   const host = request.headers.get("host");
   // Next.js can normalize loopback request URLs to localhost internally.
-  if (host && /^(?:[a-z\d.-]+|\[[a-f\d:]+\])(?::\d+)?$/i.test(host)) url.host = host;
+  if (host && /^(?:[a-z\d.-]+|\[[a-f\d:]+\])(?::\d+)?$/i.test(host)) {
+    url.port = "";
+    url.host = host;
+  }
   const forwarded = request.headers.get("x-forwarded-proto");
   if (forwarded === "https" || forwarded === "http") url.protocol = `${forwarded}:`;
   return url.origin;

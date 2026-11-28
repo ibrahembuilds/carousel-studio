@@ -7,6 +7,7 @@ import {
   postLinkedInDocument, readLinkedIn, sealLinkedIn,
 } from "@/lib/linkedin";
 import { MAX_LINKEDIN_PDF_BYTES } from "@/lib/publishing";
+import { workspaceOrigin } from "@/lib/workspace/auth";
 
 export const maxDuration = 60;
 type Context = { params: Promise<{ action: string }> };
@@ -14,7 +15,7 @@ const uuid = z.string().uuid();
 const stateSchema = z.object({ nonce: z.string(), userId: uuid, project: uuid.optional() });
 
 function browserOrigin(request: NextRequest) {
-  return process.env.LINKEDIN_REDIRECT_ORIGIN ? new URL(process.env.LINKEDIN_REDIRECT_ORIGIN).origin : request.nextUrl.origin;
+  return process.env.LINKEDIN_REDIRECT_ORIGIN ? new URL(process.env.LINKEDIN_REDIRECT_ORIGIN).origin : workspaceOrigin(request);
 }
 
 function cookieOptions(request: NextRequest, maxAge: number) {
