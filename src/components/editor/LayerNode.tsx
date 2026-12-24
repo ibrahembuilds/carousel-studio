@@ -11,6 +11,8 @@ type Props = {
   onSelect: () => void;
   onChange: (patch: Partial<LayerType>) => void;
   onEditText: () => void;
+  onDragMove?: (e: Konva.KonvaEventObject<DragEvent>) => void;
+  onDragEnd?: (e: Konva.KonvaEventObject<DragEvent>) => void;
 };
 
 function shapeCornerRadius(layer: ShapeLayer): number {
@@ -30,7 +32,7 @@ function coverCrop(image: HTMLImageElement | undefined, width: number, height: n
   return { x: 0, y: (image.naturalHeight - cropHeight) / 2, width: image.naturalWidth, height: cropHeight };
 }
 
-export function LayerNode({ layer, isEditing, onSelect, onChange, onEditText }: Props) {
+export function LayerNode({ layer, isEditing, onSelect, onChange, onEditText, onDragMove, onDragEnd }: Props) {
   const image = useImage(layer.type === "image" ? layer.src : undefined);
 
   const common = {
@@ -43,8 +45,13 @@ export function LayerNode({ layer, isEditing, onSelect, onChange, onEditText }: 
     onClick: onSelect,
     onTap: onSelect,
     onDragStart: onSelect,
+    onDragMove,
     onDragEnd: (e: Konva.KonvaEventObject<DragEvent>) => {
-      onChange({ x: Math.round(e.target.x()), y: Math.round(e.target.y()) });
+      if (onDragEnd) {
+        onDragEnd(e);
+      } else {
+        onChange({ x: Math.round(e.target.x()), y: Math.round(e.target.y()) });
+      }
     },
     onTransformEnd: (e: Konva.KonvaEventObject<Event>) => {
       const node = e.target;

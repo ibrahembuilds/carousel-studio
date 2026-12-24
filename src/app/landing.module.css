@@ -76,6 +76,15 @@
   .process li::before { position: absolute; left: 0; top: 4px; }
   .process h3 { margin-top: 0; }
 }
+@media (max-width: 480px) {
+  /* Keep the nav on one row without horizontal page scroll on phones. */
+  .nav { gap: 10px; }
+  .navLinks { gap: 10px; white-space: nowrap; }
+  .navLinks > a[href="/examples"] { display: none; }
+  .navLinks > .signIn { padding-inline: 11px; }
+  .navLinks > .signIn svg { display: none; }
+  .nav .wordmark { font-size: 16px; gap: 7px; }
+}
 @media (max-width: 370px) {
   .nav { width: calc(100% - 20px); gap: 7px; }
   .nav .wordmark { font-size: 15px; gap: 5px; }
@@ -84,4 +93,8 @@
   .nav .signIn { padding-inline: 9px; white-space: nowrap; }
   .exampleButton { gap: 4px; font-size: 11px; }
   .primary { font-size: 12px; gap: 5px; }
+}
+@media (max-width: 360px) {
+  /* Logo mark only; the link keeps its aria-label. */
+  .nav .wordmark { font-size: 0; gap: 0; }
 }

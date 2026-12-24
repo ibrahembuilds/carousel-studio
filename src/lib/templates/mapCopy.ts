@@ -1,4 +1,4 @@
-import { uid } from "@/lib/utils";
+import { isDarkColor, luminance, uid } from "@/lib/utils";
 import { formatCaption } from "@/lib/socialCopy";
 import type {
   CarouselCopy,
@@ -121,19 +121,6 @@ export type Signature = {
   tagline?: string | null;
   logoUrl?: string | null;
 };
-
-function luminance(hex: string): number {
-  const c = hex.replace("#", "");
-  if (c.length < 6) return 0;
-  const r = parseInt(c.slice(0, 2), 16);
-  const g = parseInt(c.slice(2, 4), 16);
-  const b = parseInt(c.slice(4, 6), 16);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function isDarkColor(hex: string): boolean {
-  return luminance(hex) < 140;
-}
 
 // The accent, unless it would vanish against this background — then flip to contrast.
 function contrastAccent(accent: string, background: string): string {

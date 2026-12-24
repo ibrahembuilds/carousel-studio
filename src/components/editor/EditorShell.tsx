@@ -10,6 +10,7 @@ import { PropertiesPanel } from "./PropertiesPanel";
 import { Toolbar } from "./Toolbar";
 import { SlideStrip } from "./SlideStrip";
 import { ExportDialog } from "./ExportDialog";
+import { ContextMenu } from "./ContextMenu";
 import type { GuestControls } from "./EditorClient";
 import { writeGuestDraft } from "@/lib/guestDraft";
 import { isLocalWorkspace } from "@/lib/workspace/mode";
@@ -25,6 +26,7 @@ export default function EditorShell({ project, guest }: { project: ProjectRow; g
   const [showExport, setShowExport] = useState(false);
   const [mobilePanel, setMobilePanel] = useState<"layers" | "properties" | null>(null);
   const [saveAttempt, setSaveAttempt] = useState(0);
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; layerId: string } | null>(null);
   const saveQueue = useRef(Promise.resolve());
 
   useEffect(() => {
@@ -92,18 +94,31 @@ export default function EditorShell({ project, guest }: { project: ProjectRow; g
         return;
       }
       const s = useEditorStore.getState();
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+      const nudge = e.shiftKey ? 10 : 1;
+
+      if (mod && key === "z" && !e.shiftKey) {
         e.preventDefault();
         s.undo();
-      } else if (
-        ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") ||
-        ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "z")
-      ) {
+      } else if ((mod && key === "y") || (mod && e.shiftKey && key === "z")) {
         e.preventDefault();
         s.redo();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") {
+      } else if (mod && key === "d") {
         e.preventDefault();
         if (s.selectedId) s.duplicateLayer(s.selectedId);
+      } else if (mod && key === "c") {
+        e.preventDefault();
+        s.copyLayer();
+      } else if (mod && key === "x") {
+        e.preventDefault();
+        s.cutLayer();
+      } else if (mod && key === "v") {
+        e.preventDefault();
+        s.pasteLayer();
+      } else if (mod && key === "g") {
+        e.preventDefault();
+        s.toggleGrid();
       } else if (e.key === "Delete" || e.key === "Backspace") {
         if (s.selectedId) {
           e.preventDefault();
@@ -111,6 +126,25 @@ export default function EditorShell({ project, guest }: { project: ProjectRow; g
         }
       } else if (e.key === "Escape") {
         s.select(null);
+        s.setEditingText(null);
+      } else if (e.key === "ArrowUp" && s.selectedId) {
+        e.preventDefault();
+        s.nudgeLayer(0, -nudge);
+      } else if (e.key === "ArrowDown" && s.selectedId) {
+        e.preventDefault();
+        s.nudgeLayer(0, nudge);
+      } else if (e.key === "ArrowLeft" && s.selectedId) {
+        e.preventDefault();
+        s.nudgeLayer(-nudge, 0);
+      } else if (e.key === "ArrowRight" && s.selectedId) {
+        e.preventDefault();
+        s.nudgeLayer(nudge, 0);
+      } else if (e.key === "[" && mod && s.selectedId) {
+        e.preventDefault();
+        s.moveLayer(s.selectedId, "down");
+      } else if (e.key === "]" && mod && s.selectedId) {
+        e.preventDefault();
+        s.moveLayer(s.selectedId, "up");
       }
     }
     window.addEventListener("keydown", onKey);
@@ -118,7 +152,16 @@ export default function EditorShell({ project, guest }: { project: ProjectRow; g
   }, []);
 
   return (
-    <div className="editor-shell flex h-[100dvh] flex-col overflow-hidden bg-neutral-900 text-neutral-100">
+    <div
+      className="editor-shell flex h-[100dvh] flex-col overflow-hidden bg-neutral-900 text-neutral-100"
+      onContextMenu={(e) => {
+        const s = useEditorStore.getState();
+        if (s.selectedId) {
+          e.preventDefault();
+          setCtxMenu({ x: e.clientX, y: e.clientY, layerId: s.selectedId });
+        }
+      }}
+    >
       <Toolbar onExport={() => setShowExport(true)} onRetrySave={() => setSaveAttempt((attempt) => attempt + 1)} guest={guest} />
       {project.data.visualNotice && <p role="status" className="border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs">{project.data.visualNotice}</p>}
       <div className="editor-workspace relative flex min-h-0 flex-1">
@@ -146,6 +189,7 @@ export default function EditorShell({ project, guest }: { project: ProjectRow; g
       </div>
       <SlideStrip />
       {showExport && <ExportDialog onClose={() => setShowExport(false)} />}
+      {ctxMenu && <ContextMenu x={ctxMenu.x} y={ctxMenu.y} layerId={ctxMenu.layerId} onClose={() => setCtxMenu(null)} />}
     </div>
   );
 }

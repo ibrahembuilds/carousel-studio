@@ -2,9 +2,51 @@ import { PDFDocument } from "pdf-lib";
 import JSZip from "jszip";
 import pptxgen from "pptxgenjs";
 import type { Slide } from "@/lib/templates/schema";
+import { isGradient, parseGradient } from "@/lib/utils";
 import { renderSlideToDataURL } from "./renderSlide";
 
-export type ExportFormat = "png" | "jpg" | "pdf" | "pptx";
+export type ExportFormat = "png" | "jpg" | "pdf" | "pptx" | "svg";
+
+function escSvg(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function slideToSvg(slide: Slide, width: number, height: number): string {
+  let content = "";
+  for (const l of slide.layers) {
+    if (l.type === "shape") {
+      if (l.shape === "circle") {
+        const cx = l.x + l.width / 2;
+        const cy = l.y + l.height / 2;
+        content += `<ellipse cx="${cx}" cy="${cy}" rx="${l.width / 2}" ry="${l.height / 2}" fill="${escSvg(l.fill)}" opacity="${l.opacity}"${l.stroke ? ` stroke="${escSvg(l.stroke)}" stroke-width="${l.strokeWidth}"` : ""}${l.rotation ? ` transform="rotate(${l.rotation} ${cx} ${cy})"` : ""}/>\n`;
+      } else {
+        content += `<rect x="${l.x}" y="${l.y}" width="${l.width}" height="${l.height}" rx="${l.cornerRadius}" fill="${escSvg(l.fill)}" opacity="${l.opacity}"${l.stroke ? ` stroke="${escSvg(l.stroke)}" stroke-width="${l.strokeWidth}"` : ""}${l.rotation ? ` transform="rotate(${l.rotation} ${l.x + l.width / 2} ${l.y + l.height / 2})"` : ""}/>\n`;
+      }
+    } else if (l.type === "text") {
+      const anchor = l.align === "center" ? "middle" : l.align === "right" ? "end" : "start";
+      const tx = l.align === "center" ? l.x + l.width / 2 : l.align === "right" ? l.x + l.width : l.x;
+      const weight = l.fontStyle.includes("bold") ? ' font-weight="bold"' : "";
+      const italic = l.fontStyle.includes("italic") ? ' font-style="italic"' : "";
+      content += `<text x="${tx}" y="${l.y + l.fontSize}" font-family="${escSvg(l.fontFamily)}" font-size="${l.fontSize}"${weight}${italic} fill="${escSvg(l.fill)}" text-anchor="${anchor}" opacity="${l.opacity}"${l.rotation ? ` transform="rotate(${l.rotation} ${l.x + l.width / 2} ${l.y + l.height / 2})"` : ""}>${escSvg(l.text)}</text>\n`;
+    } else if (l.type === "image") {
+      content += `<image href="${escSvg(l.src)}" x="${l.x}" y="${l.y}" width="${l.width}" height="${l.height}" preserveAspectRatio="xMidYMid slice"${l.cornerRadius ? ` clip-path="inset(0 round ${l.cornerRadius}px)"` : ""} opacity="${l.opacity}"${l.rotation ? ` transform="rotate(${l.rotation} ${l.x + l.width / 2} ${l.y + l.height / 2})"` : ""}/>\n`;
+    }
+  }
+  let defs = "";
+  let bgFill = escSvg(slide.background);
+  const grad = isGradient(slide.background) ? parseGradient(slide.background) : null;
+  if (grad) {
+    const id = "bg-grad";
+    const rad = ((grad.angle - 90) * Math.PI) / 180;
+    const x1 = Math.round((50 - Math.cos(rad) * 50) * 100) / 100;
+    const y1 = Math.round((50 - Math.sin(rad) * 50) * 100) / 100;
+    const x2 = Math.round((50 + Math.cos(rad) * 50) * 100) / 100;
+    const y2 = Math.round((50 + Math.sin(rad) * 50) * 100) / 100;
+    defs = `<defs><linearGradient id="${id}" x1="${x1}%" y1="${y1}%" x2="${x2}%" y2="${y2}%"><stop offset="0%" stop-color="${escSvg(grad.stops[0])}"/><stop offset="100%" stop-color="${escSvg(grad.stops[1])}"/></linearGradient></defs>\n`;
+    bgFill = `url(#${id})`;
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">\n${defs}<rect width="${width}" height="${height}" fill="${bgFill}"/>\n${content}</svg>`;
+}
 
 function downloadDataUrl(dataUrl: string, filename: string) {
   const a = document.createElement("a");
@@ -109,6 +151,23 @@ export async function exportCarousel(opts: {
 
   if (format === "pdf") {
     downloadBlob(await carouselPdf({ slides, width, height, pixelRatio, onProgress }), `${name}.pdf`);
+    return;
+  }
+
+  if (format === "svg") {
+    if (slides.length === 1) {
+      const svg = slideToSvg(slides[0], width, height);
+      const suffix = slideNumbers?.length ? `-${numberOf(0)}` : "";
+      downloadBlob(new Blob([svg], { type: "image/svg+xml" }), `${name}${suffix}.svg`);
+      onProgress?.(1, 1);
+      return;
+    }
+    const zip = new JSZip();
+    for (let i = 0; i < slides.length; i++) {
+      zip.file(`${name}-${numberOf(i)}.svg`, slideToSvg(slides[i], width, height));
+      onProgress?.(i + 1, slides.length);
+    }
+    downloadBlob(await zip.generateAsync({ type: "blob" }), `${name}-svg.zip`);
     return;
   }
 

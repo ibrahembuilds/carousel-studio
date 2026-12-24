@@ -42,6 +42,69 @@ function Num({
   );
 }
 
+function Slider({
+  ariaLabel,
+  value,
+  onChange,
+  min = 0,
+  max = 1,
+  step = 0.01,
+}: {
+  ariaLabel: string;
+  value: number;
+  onChange: (v: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        aria-label={ariaLabel}
+        type="range"
+        className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-neutral-700 accent-indigo-500 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-indigo-500"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(parseFloat(e.target.value))}
+      />
+      <span className="w-10 text-right text-xs tabular-nums text-neutral-400">
+        {Math.round(value * 100)}%
+      </span>
+    </div>
+  );
+}
+
+function ColorField({ ariaLabel, value, onChange }: { ariaLabel: string; value: string; onChange: (c: string) => void }) {
+  const recentColors = useEditorStore((s) => s.recentColors);
+  const trackColor = useEditorStore((s) => s.trackColor);
+  return (
+    <div>
+      <input
+        aria-label={ariaLabel}
+        type="color"
+        value={value}
+        onChange={(e) => { onChange(e.target.value); trackColor(e.target.value); }}
+        className="h-8 w-full cursor-pointer rounded border border-neutral-700 bg-transparent"
+      />
+      {recentColors.length > 0 && (
+        <div className="mt-1 flex flex-wrap gap-0.5">
+          {recentColors.slice(0, 8).map((c) => (
+            <button
+              key={c}
+              aria-label={`Use color ${c}`}
+              onClick={() => { onChange(c); trackColor(c); }}
+              className={cn("h-4 w-4 rounded-sm border", c === value ? "border-indigo-500" : "border-neutral-700 hover:border-neutral-500")}
+              style={{ background: c }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PropertiesPanel({ allowAI = true }: { allowAI?: boolean }) {
   const slides = useEditorStore((s) => s.slides);
   const current = useEditorStore((s) => s.current);
@@ -53,9 +116,20 @@ export function PropertiesPanel({ allowAI = true }: { allowAI?: boolean }) {
   return (
     <div className="editor-properties-panel flex h-full w-64 flex-col overflow-y-auto border-l border-neutral-800 bg-neutral-950 p-3 text-sm text-neutral-200">
       {!layer ? (
-        <div className="text-xs text-neutral-600">
-          Select a layer on the canvas to edit its properties, or double-click text to
-          edit it inline.
+        <div className="space-y-3 text-xs text-neutral-600">
+          <p>Select a layer on the canvas to edit its properties, or double-click text to edit it inline.</p>
+          <div className="rounded-lg border border-neutral-800 p-2.5">
+            <p className="mb-1.5 font-semibold text-neutral-400">Shortcuts</p>
+            <div className="space-y-1 text-neutral-500">
+              <div className="flex justify-between"><span>Copy</span><kbd className="text-neutral-600">Ctrl+C</kbd></div>
+              <div className="flex justify-between"><span>Paste</span><kbd className="text-neutral-600">Ctrl+V</kbd></div>
+              <div className="flex justify-between"><span>Duplicate</span><kbd className="text-neutral-600">Ctrl+D</kbd></div>
+              <div className="flex justify-between"><span>Nudge</span><kbd className="text-neutral-600">↑↓←→</kbd></div>
+              <div className="flex justify-between"><span>Nudge 10px</span><kbd className="text-neutral-600">Shift+↑↓←→</kbd></div>
+              <div className="flex justify-between"><span>Grid</span><kbd className="text-neutral-600">Ctrl+G</kbd></div>
+              <div className="flex justify-between"><span>Undo</span><kbd className="text-neutral-600">Ctrl+Z</kbd></div>
+            </div>
+          </div>
         </div>
       ) : (
         <>
@@ -80,17 +154,11 @@ export function PropertiesPanel({ allowAI = true }: { allowAI?: boolean }) {
               <span className={label}>Rotation</span>
               <Num ariaLabel="Layer rotation" value={layer.rotation} onChange={(v) => updateLayer(layer.id, { rotation: v })} />
             </div>
-            <div>
-              <span className={label}>Opacity</span>
-              <Num
-                ariaLabel="Layer opacity"
-                value={layer.opacity}
-                min={0}
-                max={1}
-                step={0.05}
-                onChange={(v) => updateLayer(layer.id, { opacity: v })}
-              />
-            </div>
+          </div>
+
+          <div className="mb-3">
+            <span className={label}>Opacity</span>
+            <Slider ariaLabel="Layer opacity" value={layer.opacity} onChange={(v) => updateLayer(layer.id, { opacity: v })} />
           </div>
 
           {layer.type === "text" && (
@@ -131,12 +199,33 @@ export function PropertiesPanel({ allowAI = true }: { allowAI?: boolean }) {
                 </div>
                 <div>
                   <span className={label}>Color</span>
+                  <ColorField ariaLabel="Text color" value={layer.fill} onChange={(c) => updateLayer(layer.id, { fill: c })} />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <span className={label}>Line height</span>
                   <input
-                    aria-label="Text color"
-                    type="color"
-                    value={layer.fill}
-                    onChange={(e) => updateLayer(layer.id, { fill: e.target.value })}
-                    className="h-8 w-full cursor-pointer rounded border border-neutral-700 bg-transparent"
+                    aria-label="Line height"
+                    type="range"
+                    className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-neutral-700 accent-indigo-500 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-indigo-500"
+                    min={0.8}
+                    max={3}
+                    step={0.05}
+                    value={layer.lineHeight}
+                    onChange={(e) => updateLayer(layer.id, { lineHeight: parseFloat(e.target.value) })}
+                  />
+                  <span className="mt-0.5 block text-right text-[10px] tabular-nums text-neutral-500">{layer.lineHeight.toFixed(2)}</span>
+                </div>
+                <div>
+                  <span className={label}>Letter spacing</span>
+                  <Num
+                    ariaLabel="Letter spacing"
+                    value={(layer as Record<string, unknown>).letterSpacing as number ?? 0}
+                    min={-5}
+                    max={20}
+                    step={0.5}
+                    onChange={(v) => updateLayer(layer.id, { letterSpacing: v } as Partial<typeof layer>)}
                   />
                 </div>
               </div>
@@ -214,13 +303,7 @@ export function PropertiesPanel({ allowAI = true }: { allowAI?: boolean }) {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <span className={label}>Fill</span>
-                  <input
-                    aria-label="Shape fill color"
-                    type="color"
-                    value={layer.fill}
-                    onChange={(e) => updateLayer(layer.id, { fill: e.target.value })}
-                    className="h-8 w-full cursor-pointer rounded border border-neutral-700 bg-transparent"
-                  />
+                  <ColorField ariaLabel="Shape fill color" value={layer.fill} onChange={(c) => updateLayer(layer.id, { fill: c })} />
                 </div>
                 <div>
                   <span className={label}>Radius</span>
@@ -229,6 +312,22 @@ export function PropertiesPanel({ allowAI = true }: { allowAI?: boolean }) {
                     value={layer.cornerRadius}
                     min={0}
                     onChange={(v) => updateLayer(layer.id, { cornerRadius: v })}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <span className={label}>Stroke</span>
+                  <ColorField ariaLabel="Stroke color" value={layer.stroke ?? "#000000"} onChange={(c) => updateLayer(layer.id, { stroke: c })} />
+                </div>
+                <div>
+                  <span className={label}>Stroke width</span>
+                  <Num
+                    ariaLabel="Stroke width"
+                    value={layer.strokeWidth}
+                    min={0}
+                    max={50}
+                    onChange={(v) => updateLayer(layer.id, { strokeWidth: v })}
                   />
                 </div>
               </div>

@@ -1,8 +1,10 @@
 import { create } from "zustand";
 import type { Layer, ProjectData, Slide } from "@/lib/templates/schema";
-import { uid, clamp } from "@/lib/utils";
+import { uid, clamp, isDarkColor } from "@/lib/utils";
 
 const HISTORY_LIMIT = 50;
+const NUDGE_SMALL = 1;
+const NUDGE_LARGE = 10;
 
 export type ProjectRow = {
   id: string;
@@ -15,6 +17,8 @@ export type ProjectRow = {
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
+export type SnapGuide = { orientation: "h" | "v"; position: number };
+
 type EditorState = {
   projectId: string | null;
   title: string;
@@ -25,6 +29,11 @@ type EditorState = {
   current: number;
   selectedId: string | null;
   editingTextId: string | null;
+  clipboard: Layer | null;
+  recentColors: string[];
+  snapGuides: SnapGuide[];
+  showGrid: boolean;
+  gridSize: number;
   past: Slide[][];
   future: Slide[][];
   dirty: boolean;
@@ -44,6 +53,16 @@ type EditorState = {
   duplicateLayer: (id: string) => void;
   moveLayer: (id: string, dir: "up" | "down" | "top" | "bottom") => void;
   setSlideBackground: (color: string) => void;
+
+  copyLayer: () => void;
+  cutLayer: () => void;
+  pasteLayer: () => void;
+  nudgeLayer: (dx: number, dy: number) => void;
+  trackColor: (color: string) => void;
+  setSnapGuides: (guides: SnapGuide[]) => void;
+  toggleGrid: () => void;
+  setGridSize: (size: number) => void;
+  reorderSlide: (from: number, to: number) => void;
 
   addSlide: () => void;
   duplicateSlide: (i: number) => void;
@@ -87,6 +106,11 @@ export const useEditorStore = create<EditorState>((set, get) => {
     current: 0,
     selectedId: null,
     editingTextId: null,
+    clipboard: null,
+    recentColors: [],
+    snapGuides: [],
+    showGrid: false,
+    gridSize: 50,
     past: [],
     future: [],
     dirty: false,
@@ -103,6 +127,9 @@ export const useEditorStore = create<EditorState>((set, get) => {
         current: 0,
         selectedId: null,
         editingTextId: null,
+        clipboard: get().clipboard,
+        recentColors: get().recentColors,
+        snapGuides: [],
         past: [],
         future: [],
         dirty: false,
@@ -196,7 +223,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
               fontFamily: "Inter",
               fontSize: 64,
               fontStyle: "bold",
-              fill: bg === "#ffffff" ? "#0f172a" : "#ffffff",
+              fill: isDarkColor(bg) ? "#ffffff" : "#0f172a",
               align: "left",
               lineHeight: 1.2,
             },
@@ -238,6 +265,66 @@ export const useEditorStore = create<EditorState>((set, get) => {
         return next;
       });
       set({ current: j });
+    },
+
+    copyLayer: () => {
+      const { slides, current, selectedId } = get();
+      const layer = slides[current]?.layers.find((l) => l.id === selectedId);
+      if (layer) set({ clipboard: structuredClone(layer) });
+    },
+
+    cutLayer: () => {
+      const { slides, current, selectedId } = get();
+      const layer = slides[current]?.layers.find((l) => l.id === selectedId);
+      if (!layer) return;
+      set({ clipboard: structuredClone(layer) });
+      commit((s) => mapCurrent(s, (slide) => ({ ...slide, layers: slide.layers.filter((l) => l.id !== selectedId) })));
+      set({ selectedId: null });
+    },
+
+    pasteLayer: () => {
+      const { clipboard } = get();
+      if (!clipboard) return;
+      const newLayer = { ...structuredClone(clipboard), id: uid("l"), x: clipboard.x + 20, y: clipboard.y + 20 };
+      const slideId = get().slides[get().current]?.id;
+      if (!slideId) return;
+      commit((slides) =>
+        slides.map((slide) => slide.id === slideId ? { ...slide, layers: [...slide.layers, newLayer] } : slide)
+      );
+      set({ selectedId: newLayer.id });
+    },
+
+    nudgeLayer: (dx, dy) => {
+      const { selectedId } = get();
+      if (!selectedId) return;
+      commit((slides) =>
+        mapCurrent(slides, (s) => ({
+          ...s,
+          layers: s.layers.map((l) =>
+            l.id === selectedId ? ({ ...l, x: l.x + dx, y: l.y + dy } as Layer) : l
+          ),
+        }))
+      );
+    },
+
+    trackColor: (color) => {
+      const recent = get().recentColors.filter((c) => c !== color);
+      recent.unshift(color);
+      set({ recentColors: recent.slice(0, 12) });
+    },
+    setSnapGuides: (guides) => set({ snapGuides: guides }),
+    toggleGrid: () => set({ showGrid: !get().showGrid }),
+    setGridSize: (size) => set({ gridSize: clamp(size, 10, 200) }),
+
+    reorderSlide: (from, to) => {
+      if (from === to) return;
+      commit((all) => {
+        const next = [...all];
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
+        return next;
+      });
+      set({ current: to });
     },
 
     undo: () => {

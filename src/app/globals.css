@@ -155,3 +155,17 @@ button,a{touch-action:manipulation}
 [data-theme="dark"] .create-progress{border-color:#364b86;background:#1c2a52;color:#aec0ff!important}
 @media(max-width:900px){.choice-grid-five{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.choice-grid-three,.choice-grid-five,.choice-grid-visual{grid-template-columns:1fr 1fr}.advanced-grid-rich{grid-template-columns:1fr}}
+/* Zoom pill uses bg-neutral-800/90, which the light-theme overrides above do not remap. */
+[data-theme="light"] .editor-zoom-controls{background:color-mix(in srgb,var(--studio-surface) 94%,transparent)!important;border:1px solid var(--studio-line);box-shadow:var(--studio-shadow)}
+
+/* Editor polish — micro-animations */
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes scale-in{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+@keyframes slide-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.editor-context-menu{animation:scale-in .12s ease-out}
+.editor-export-dialog{animation:fade-in .15s ease-out}
+.editor-slide-strip button{transition:transform .12s ease,border-color .15s ease}
+.editor-toolbar button{transition:background .1s ease,color .1s ease,transform .1s ease}
+.editor-toolbar button:active:not(:disabled){transform:scale(.94)}
+.editor-layers-panel .group{transition:background .1s ease}
+.editor-properties-panel{transition:opacity .12s ease}

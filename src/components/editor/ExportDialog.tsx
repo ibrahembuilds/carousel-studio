@@ -12,6 +12,7 @@ const FORMATS: { id: ExportFormat; label: string; hint: string }[] = [
   { id: "jpg", label: "JPG", hint: "Smaller files. Zipped when multiple slides" },
   { id: "pdf", label: "PDF", hint: "One page per slide" },
   { id: "pptx", label: "PPTX", hint: "Editable PowerPoint / Google Slides" },
+  { id: "svg", label: "SVG", hint: "Scalable vector. Editable in design tools" },
 ];
 
 export function ExportDialog({ onClose }: { onClose: () => void }) {
@@ -59,7 +60,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div className="editor-export-dialog fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div role="dialog" aria-modal="true" aria-labelledby="export-dialog-title" className="w-full max-w-md rounded-2xl border border-neutral-700 bg-neutral-900 p-5">
         <div className="mb-4 flex items-center justify-between">
           <h2 id="export-dialog-title" className="text-lg font-semibold text-white">Export carousel</h2>

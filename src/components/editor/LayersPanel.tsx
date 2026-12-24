@@ -1,8 +1,114 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Lock, LockOpen, Trash2 } from "lucide-react";
 import { useEditorStore } from "@/stores/editorStore";
-import { cn } from "@/lib/utils";
+import { cn, isGradient, parseGradient, buildGradient } from "@/lib/utils";
+
+const PRESETS = [
+  { angle: 135, stops: ["#667eea", "#764ba2"] as [string, string] },
+  { angle: 135, stops: ["#f093fb", "#f5576c"] as [string, string] },
+  { angle: 135, stops: ["#4facfe", "#00f2fe"] as [string, string] },
+  { angle: 135, stops: ["#43e97b", "#38f9d7"] as [string, string] },
+  { angle: 135, stops: ["#fa709a", "#fee140"] as [string, string] },
+  { angle: 135, stops: ["#a18cd1", "#fbc2eb"] as [string, string] },
+];
+
+function BackgroundSection({ background, onChange }: { background: string; onChange: (v: string) => void }) {
+  const grad = isGradient(background) ? parseGradient(background) : null;
+  const [mode, setMode] = useState<"solid" | "gradient">(grad ? "gradient" : "solid");
+
+  const solidColor = grad ? grad.stops[0] : background;
+
+  function switchMode(next: "solid" | "gradient") {
+    setMode(next);
+    if (next === "solid") {
+      onChange(grad ? grad.stops[0] : background);
+    } else {
+      onChange(buildGradient(135, solidColor, "#764ba2"));
+    }
+  }
+
+  return (
+    <div className="border-b border-neutral-800 p-3">
+      <div className="mb-1.5 flex items-center justify-between">
+        <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">Background</span>
+        <div className="flex gap-0.5 rounded-md border border-neutral-700 p-0.5 text-[10px]">
+          {(["solid", "gradient"] as const).map((m) => (
+            <button
+              key={m}
+              onClick={() => switchMode(m)}
+              className={cn(
+                "rounded px-1.5 py-0.5 capitalize",
+                mode === m ? "bg-indigo-600 text-white" : "text-neutral-400 hover:text-white"
+              )}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {mode === "solid" ? (
+        <input
+          aria-label="Slide background color"
+          type="color"
+          value={background.startsWith("#") ? background : "#ffffff"}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-8 w-full cursor-pointer rounded border border-neutral-700 bg-transparent"
+        />
+      ) : (
+        <div className="space-y-2">
+          <div
+            className="h-8 w-full rounded border border-neutral-700"
+            style={{ background }}
+          />
+          <div className="grid grid-cols-2 gap-1.5">
+            <input
+              aria-label="Gradient start color"
+              type="color"
+              value={grad?.stops[0] ?? "#667eea"}
+              onChange={(e) => onChange(buildGradient(grad?.angle ?? 135, e.target.value, grad?.stops[1] ?? "#764ba2"))}
+              className="h-7 w-full cursor-pointer rounded border border-neutral-700 bg-transparent"
+            />
+            <input
+              aria-label="Gradient end color"
+              type="color"
+              value={grad?.stops[1] ?? "#764ba2"}
+              onChange={(e) => onChange(buildGradient(grad?.angle ?? 135, grad?.stops[0] ?? "#667eea", e.target.value))}
+              className="h-7 w-full cursor-pointer rounded border border-neutral-700 bg-transparent"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] text-neutral-500">Angle</span>
+            <input
+              aria-label="Gradient angle"
+              type="range"
+              min={0}
+              max={360}
+              step={15}
+              value={grad?.angle ?? 135}
+              onChange={(e) => onChange(buildGradient(Number(e.target.value), grad?.stops[0] ?? "#667eea", grad?.stops[1] ?? "#764ba2"))}
+              className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-neutral-700 accent-indigo-500 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-indigo-500"
+            />
+            <span className="w-8 text-right text-[10px] tabular-nums text-neutral-400">{grad?.angle ?? 135}°</span>
+          </div>
+          <div className="flex gap-1">
+            {PRESETS.map((p, i) => (
+              <button
+                key={i}
+                aria-label={`Gradient preset ${i + 1}`}
+                onClick={() => onChange(buildGradient(p.angle, p.stops[0], p.stops[1]))}
+                className="h-5 flex-1 rounded border border-neutral-700 hover:border-neutral-500"
+                style={{ background: buildGradient(p.angle, p.stops[0], p.stops[1]) }}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function LayersPanel() {
   const slides = useEditorStore((s) => s.slides);
@@ -23,18 +129,7 @@ export function LayersPanel() {
 
   return (
     <div className="editor-layers-panel flex h-full w-56 flex-col border-r border-neutral-800 bg-neutral-950 text-sm">
-      <div className="border-b border-neutral-800 p-3">
-        <div className="mb-1.5 text-xs font-medium uppercase tracking-wide text-neutral-500">
-          Slide background
-        </div>
-        <input
-          aria-label="Slide background color"
-          type="color"
-          value={slide.background}
-          onChange={(e) => setSlideBackground(e.target.value)}
-          className="h-8 w-full cursor-pointer rounded border border-neutral-700 bg-transparent"
-        />
-      </div>
+      <BackgroundSection background={slide.background} onChange={setSlideBackground} />
       <div className="p-3 pb-1 text-xs font-medium uppercase tracking-wide text-neutral-500">
         Layers
       </div>

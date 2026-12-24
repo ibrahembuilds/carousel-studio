@@ -4,9 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  Circle,
   Download,
+  Grid3x3,
   ImageIcon,
   Loader2,
+  Minus,
   Redo2,
   Sparkles,
   Square,
@@ -76,22 +79,23 @@ export function Toolbar({ onExport, onRetrySave, guest }: { onExport: () => void
     addLayer(layer);
   }
 
-  function addShape() {
+  function addShape(shape: "rect" | "circle" | "line" = "rect") {
+    const size = Math.round(width * 0.4);
     const layer: ShapeLayer = {
       id: uid("l"),
-      name: "Rectangle",
+      name: shape === "rect" ? "Rectangle" : shape === "circle" ? "Circle" : "Line",
       type: "shape",
-      shape: "rect",
-      x: Math.round(width * 0.3),
-      y: Math.round(height * 0.35),
-      width: Math.round(width * 0.4),
-      height: Math.round(width * 0.25),
+      shape,
+      x: Math.round((width - size) / 2),
+      y: Math.round((height - (shape === "line" ? 4 : Math.round(width * 0.25))) / 2),
+      width: size,
+      height: shape === "line" ? 4 : Math.round(width * 0.25),
       rotation: 0,
       opacity: 1,
       locked: false,
-      fill: "#6366f1",
+      fill: shape === "line" ? "#64748b" : "#6366f1",
       strokeWidth: 0,
-      cornerRadius: 16,
+      cornerRadius: shape === "circle" ? size / 2 : 16,
     };
     addLayer(layer);
   }
@@ -204,8 +208,14 @@ export function Toolbar({ onExport, onRetrySave, guest }: { onExport: () => void
       <button className={tbtn} onClick={addText}>
         <Type size={16} /> Text
       </button>
-      <button className={tbtn} onClick={addShape}>
-        <Square size={16} /> Shape
+      <button className={tbtn} onClick={() => addShape("rect")} title="Add rectangle">
+        <Square size={16} /> Rect
+      </button>
+      <button className={tbtn} onClick={() => addShape("circle")} title="Add circle">
+        <Circle size={16} /> Circle
+      </button>
+      <button className={tbtn} onClick={() => addShape("line")} title="Add line">
+        <Minus size={16} /> Line
       </button>
       {!guest && <><button className={tbtn} onClick={() => fileRef.current?.click()}>
         <Upload size={16} /> Image
@@ -227,6 +237,16 @@ export function Toolbar({ onExport, onRetrySave, guest }: { onExport: () => void
       >
         <Sparkles size={16} /> Generate visual
       </button></>}
+
+      <div className="mx-2 h-5 w-px bg-neutral-800" />
+      <button
+        className={tbtn}
+        onClick={() => useEditorStore.getState().toggleGrid()}
+        title="Toggle grid (Ctrl+G)"
+        aria-pressed={useEditorStore.getState().showGrid}
+      >
+        <Grid3x3 size={16} />
+      </button>
 
       <div className="editor-spacer flex-1" />
       {guest && <button type="button" className={`${tbtn} editor-toolbar-top`} disabled={guest.busy} onClick={guest.save}>{guest.busy ? "Saving…" : "Save to workspace"}</button>}
