@@ -14,6 +14,13 @@ export const slotSchema = z.enum([
 ]);
 export type Slot = z.infer<typeof slotSchema>;
 
+export const shadowSchema = z.object({
+  color: z.string().default("rgba(0,0,0,0.3)"),
+  blur: z.number().default(10),
+  offsetX: z.number().default(4),
+  offsetY: z.number().default(4),
+}).optional();
+
 const layerBase = z.object({
   id: z.string(),
   name: z.string(),
@@ -24,6 +31,10 @@ const layerBase = z.object({
   rotation: z.number().default(0),
   opacity: z.number().default(1),
   locked: z.boolean().default(false),
+  visible: z.boolean().optional(),
+  flipX: z.boolean().optional(),
+  flipY: z.boolean().optional(),
+  shadow: shadowSchema,
   slot: slotSchema.optional(),
 });
 
@@ -36,6 +47,8 @@ export const textLayerSchema = layerBase.extend({
   fill: z.string().default("#0f172a"),
   align: z.enum(["left", "center", "right"]).default("left"),
   lineHeight: z.number().default(1.2),
+  textDecoration: z.string().optional(),
+  textTransform: z.enum(["none", "uppercase", "lowercase", "capitalize"]).optional(),
 });
 
 export const imageLayerSchema = layerBase.extend({

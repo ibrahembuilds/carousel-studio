@@ -163,12 +163,12 @@ export function CanvasStage() {
   return (
     <div
       ref={containerRef}
-      className="editor-canvas relative min-w-0 flex-1 overflow-hidden bg-neutral-900"
+      className="editor-canvas relative min-w-0 flex-1 overflow-hidden"
+      style={{ background: "repeating-conic-gradient(#1a1d23 0% 25%, #15181e 0% 50%) 0 0 / 20px 20px", cursor: isPanning.current ? "grabbing" : undefined }}
       onWheel={handleWheel}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      style={{ cursor: isPanning.current ? "grabbing" : undefined }}
     >
       <div
         className="absolute shadow-2xl"
@@ -270,25 +270,35 @@ export function CanvasStage() {
         )}
       </div>
 
-      <div className="editor-zoom-controls absolute bottom-3 right-3 flex items-center gap-1 rounded-lg bg-neutral-800/90 px-2 py-1 text-sm text-neutral-200">
-        <button
-          aria-label="Zoom out"
-          className="px-2 py-0.5 hover:text-white"
-          onClick={() => setZoom((z) => clamp(+(z - ZOOM_STEP).toFixed(2), MIN_ZOOM, MAX_ZOOM))}
-        >
-          −
-        </button>
-        <span className="w-12 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
-        <button
-          aria-label="Zoom in"
-          className="px-2 py-0.5 hover:text-white"
-          onClick={() => setZoom((z) => clamp(+(z + ZOOM_STEP).toFixed(2), MIN_ZOOM, MAX_ZOOM))}
-        >
-          +
-        </button>
-        <button aria-label="Fit canvas" className="px-2 py-0.5 hover:text-white" onClick={fitZoom}>
-          fit
-        </button>
+      <div className="editor-status-bar absolute bottom-0 left-0 right-0 flex items-center justify-between border-t border-neutral-800/60 bg-neutral-950/80 px-3 py-1 text-[10px] text-neutral-500 backdrop-blur-sm">
+        <div className="flex items-center gap-3">
+          <span>{width} × {height}</span>
+          <span>Slide {current + 1}/{slides.length}</span>
+          {selectedId && (() => {
+            const sel = slide.layers.find((l) => l.id === selectedId);
+            return sel ? <span className="text-indigo-400">{sel.name} · {Math.round(sel.width)}×{Math.round(sel.height)} at ({Math.round(sel.x)},{Math.round(sel.y)})</span> : null;
+          })()}
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            aria-label="Zoom out"
+            className="px-1.5 py-0.5 hover:text-white"
+            onClick={() => setZoom((z) => clamp(+(z - ZOOM_STEP).toFixed(2), MIN_ZOOM, MAX_ZOOM))}
+          >
+            −
+          </button>
+          <span className="w-10 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
+          <button
+            aria-label="Zoom in"
+            className="px-1.5 py-0.5 hover:text-white"
+            onClick={() => setZoom((z) => clamp(+(z + ZOOM_STEP).toFixed(2), MIN_ZOOM, MAX_ZOOM))}
+          >
+            +
+          </button>
+          <button aria-label="Fit canvas" className="px-1.5 py-0.5 hover:text-white" onClick={fitZoom}>
+            fit
+          </button>
+        </div>
       </div>
     </div>
   );

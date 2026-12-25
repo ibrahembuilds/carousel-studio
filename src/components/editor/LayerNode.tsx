@@ -35,13 +35,24 @@ function coverCrop(image: HTMLImageElement | undefined, width: number, height: n
 export function LayerNode({ layer, isEditing, onSelect, onChange, onEditText, onDragMove, onDragEnd }: Props) {
   const image = useImage(layer.type === "image" ? layer.src : undefined);
 
+  if (layer.visible === false) return null;
+
+  const shadowProps = layer.shadow
+    ? { shadowColor: layer.shadow.color, shadowBlur: layer.shadow.blur, shadowOffsetX: layer.shadow.offsetX, shadowOffsetY: layer.shadow.offsetY, shadowEnabled: true }
+    : {};
+
   const common = {
     id: layer.id,
     x: layer.x,
     y: layer.y,
     rotation: layer.rotation,
     opacity: layer.opacity,
+    scaleX: layer.flipX ? -1 : 1,
+    scaleY: layer.flipY ? -1 : 1,
+    offsetX: layer.flipX ? layer.width : 0,
+    offsetY: layer.flipY ? layer.height : 0,
     draggable: !layer.locked,
+    ...shadowProps,
     onClick: onSelect,
     onTap: onSelect,
     onDragStart: onSelect,
@@ -55,10 +66,10 @@ export function LayerNode({ layer, isEditing, onSelect, onChange, onEditText, on
     },
     onTransformEnd: (e: Konva.KonvaEventObject<Event>) => {
       const node = e.target;
-      const scaleX = node.scaleX();
-      const scaleY = node.scaleY();
-      node.scaleX(1);
-      node.scaleY(1);
+      const scaleX = Math.abs(node.scaleX());
+      const scaleY = Math.abs(node.scaleY());
+      node.scaleX(layer.flipX ? -1 : 1);
+      node.scaleY(layer.flipY ? -1 : 1);
       onChange({
         x: Math.round(node.x()),
         y: Math.round(node.y()),
@@ -70,19 +81,24 @@ export function LayerNode({ layer, isEditing, onSelect, onChange, onEditText, on
   };
 
   if (layer.type === "text") {
+    let displayText = layer.text;
+    if (layer.textTransform === "uppercase") displayText = displayText.toUpperCase();
+    else if (layer.textTransform === "lowercase") displayText = displayText.toLowerCase();
+    else if (layer.textTransform === "capitalize") displayText = displayText.replace(/\b\w/g, (c) => c.toUpperCase());
     return (
       <Text
         {...common}
         visible={!isEditing}
         width={layer.width}
         height={layer.height}
-        text={layer.text}
+        text={displayText}
         fontFamily={layer.fontFamily}
         fontSize={layer.fontSize}
         fontStyle={layer.fontStyle}
         fill={layer.fill}
         align={layer.align}
         lineHeight={layer.lineHeight}
+        textDecoration={layer.textDecoration || ""}
         wrap="word"
         onDblClick={onEditText}
         onDblTap={onEditText}

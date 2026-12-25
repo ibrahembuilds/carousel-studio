@@ -8,6 +8,10 @@ import {
   ChevronsUp,
   Clipboard,
   Copy,
+  Eye,
+  EyeOff,
+  FlipHorizontal2,
+  FlipVertical2,
   Lock,
   LockOpen,
   Scissors,
@@ -89,6 +93,17 @@ export function ContextMenu({ x, y, layerId, onClose }: Props) {
       <button role="menuitem" className={item} onClick={() => act(() => s.updateLayer(layerId, { locked: !layer.locked }))}>
         {layer.locked ? <LockOpen size={13} /> : <Lock size={13} />}
         {layer.locked ? "Unlock" : "Lock"}
+      </button>
+      <button role="menuitem" className={item} onClick={() => act(() => s.toggleLayerVisibility(layerId))}>
+        {layer.visible === false ? <Eye size={13} /> : <EyeOff size={13} />}
+        {layer.visible === false ? "Show" : "Hide"}
+      </button>
+      <div className="my-1 h-px bg-neutral-700" />
+      <button role="menuitem" className={item} onClick={() => act(() => s.flipLayer(layerId, "x"))}>
+        <FlipHorizontal2 size={13} /> Flip horizontal
+      </button>
+      <button role="menuitem" className={item} onClick={() => act(() => s.flipLayer(layerId, "y"))}>
+        <FlipVertical2 size={13} /> Flip vertical
       </button>
       <div className="my-1 h-px bg-neutral-700" />
       <button role="menuitem" className={item} onClick={() => act(() => s.moveLayer(layerId, "top"))}>

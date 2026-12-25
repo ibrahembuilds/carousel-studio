@@ -56,7 +56,7 @@ button,a{touch-action:manipulation}
   .editor-mobile-dock button{min-height:36px;padding:0 12px;border-radius:7px;color:#d7dbe2;font-size:12px;font-weight:700}
   .editor-mobile-dock button:hover{background:#2a2e36}
   .editor-canvas{width:100%;min-width:0}
-  .editor-zoom-controls{bottom:60px}
+  .editor-status-bar{bottom:0;z-index:20}
   .editor-slide-strip{max-width:100vw;padding-bottom:calc(.625rem + env(safe-area-inset-bottom))}
 }
 
@@ -155,8 +155,9 @@ button,a{touch-action:manipulation}
 [data-theme="dark"] .create-progress{border-color:#364b86;background:#1c2a52;color:#aec0ff!important}
 @media(max-width:900px){.choice-grid-five{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.choice-grid-three,.choice-grid-five,.choice-grid-visual{grid-template-columns:1fr 1fr}.advanced-grid-rich{grid-template-columns:1fr}}
-/* Zoom pill uses bg-neutral-800/90, which the light-theme overrides above do not remap. */
-[data-theme="light"] .editor-zoom-controls{background:color-mix(in srgb,var(--studio-surface) 94%,transparent)!important;border:1px solid var(--studio-line);box-shadow:var(--studio-shadow)}
+/* Status bar light-theme overrides */
+[data-theme="light"] .editor-status-bar{background:color-mix(in srgb,var(--studio-surface) 92%,transparent)!important;border-color:var(--studio-line)!important;color:var(--studio-muted)!important}
+[data-theme="light"] .editor-canvas{background:repeating-conic-gradient(#e8eaed 0% 25%,#f0f1f3 0% 50%) 0 0 / 20px 20px!important}
 
 /* Editor polish — micro-animations */
 @keyframes fade-in{from{opacity:0}to{opacity:1}}

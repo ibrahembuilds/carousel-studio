@@ -63,6 +63,9 @@ type EditorState = {
   toggleGrid: () => void;
   setGridSize: (size: number) => void;
   reorderSlide: (from: number, to: number) => void;
+  toggleLayerVisibility: (id: string) => void;
+  flipLayer: (id: string, axis: "x" | "y") => void;
+  alignLayer: (id: string, edge: "left" | "centerH" | "right" | "top" | "centerV" | "bottom") => void;
 
   addSlide: () => void;
   duplicateSlide: (i: number) => void;
@@ -315,6 +318,48 @@ export const useEditorStore = create<EditorState>((set, get) => {
     setSnapGuides: (guides) => set({ snapGuides: guides }),
     toggleGrid: () => set({ showGrid: !get().showGrid }),
     setGridSize: (size) => set({ gridSize: clamp(size, 10, 200) }),
+
+    toggleLayerVisibility: (id) =>
+      commit((slides) =>
+        mapCurrent(slides, (s) => ({
+          ...s,
+          layers: s.layers.map((l) =>
+            l.id === id ? ({ ...l, visible: l.visible === false ? true : false } as Layer) : l
+          ),
+        }))
+      ),
+
+    flipLayer: (id, axis) =>
+      commit((slides) =>
+        mapCurrent(slides, (s) => ({
+          ...s,
+          layers: s.layers.map((l) =>
+            l.id === id
+              ? ({ ...l, [axis === "x" ? "flipX" : "flipY"]: !(l as Record<string, unknown>)[axis === "x" ? "flipX" : "flipY"] } as Layer)
+              : l
+          ),
+        }))
+      ),
+
+    alignLayer: (id, edge) => {
+      const { width: canvasW, height: canvasH } = get();
+      commit((slides) =>
+        mapCurrent(slides, (s) => {
+          const layer = s.layers.find((l) => l.id === id);
+          if (!layer) return s;
+          let patch: Partial<Layer> = {};
+          switch (edge) {
+            case "left": patch = { x: 0 }; break;
+            case "centerH": patch = { x: Math.round((canvasW - layer.width) / 2) }; break;
+            case "right": patch = { x: canvasW - layer.width }; break;
+            case "top": patch = { y: 0 }; break;
+            case "centerV": patch = { y: Math.round((canvasH - layer.height) / 2) }; break;
+            case "bottom": patch = { y: canvasH - layer.height }; break;
+          }
+          return { ...s, layers: s.layers.map((l) => (l.id === id ? ({ ...l, ...patch } as Layer) : l)) };
+        })
+      );
+    },
 
     reorderSlide: (from, to) => {
       if (from === to) return;

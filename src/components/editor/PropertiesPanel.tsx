@@ -1,6 +1,22 @@
 "use client";
 
-import { AlignCenter, AlignLeft, AlignRight, Bold, Italic } from "lucide-react";
+import {
+  AlignCenter,
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
+  AlignLeft,
+  AlignRight,
+  AlignStartHorizontal,
+  AlignStartVertical,
+  Bold,
+  FlipHorizontal2,
+  FlipVertical2,
+  Italic,
+  Strikethrough,
+  Underline,
+} from "lucide-react";
 import { FONTS } from "@/lib/templates/schema";
 import { useEditorStore } from "@/stores/editorStore";
 import { cn } from "@/lib/utils";
@@ -110,6 +126,8 @@ export function PropertiesPanel({ allowAI = true }: { allowAI?: boolean }) {
   const current = useEditorStore((s) => s.current);
   const selectedId = useEditorStore((s) => s.selectedId);
   const updateLayer = useEditorStore((s) => s.updateLayer);
+  const alignLayer = useEditorStore((s) => s.alignLayer);
+  const flipLayer = useEditorStore((s) => s.flipLayer);
 
   const layer = slides[current]?.layers.find((l) => l.id === selectedId);
 
@@ -127,6 +145,8 @@ export function PropertiesPanel({ allowAI = true }: { allowAI?: boolean }) {
               <div className="flex justify-between"><span>Nudge</span><kbd className="text-neutral-600">↑↓←→</kbd></div>
               <div className="flex justify-between"><span>Nudge 10px</span><kbd className="text-neutral-600">Shift+↑↓←→</kbd></div>
               <div className="flex justify-between"><span>Grid</span><kbd className="text-neutral-600">Ctrl+G</kbd></div>
+              <div className="flex justify-between"><span>Flip H</span><kbd className="text-neutral-600">Ctrl+Shift+H</kbd></div>
+              <div className="flex justify-between"><span>Flip V</span><kbd className="text-neutral-600">Ctrl+Shift+J</kbd></div>
               <div className="flex justify-between"><span>Undo</span><kbd className="text-neutral-600">Ctrl+Z</kbd></div>
             </div>
           </div>
@@ -159,6 +179,103 @@ export function PropertiesPanel({ allowAI = true }: { allowAI?: boolean }) {
           <div className="mb-3">
             <span className={label}>Opacity</span>
             <Slider ariaLabel="Layer opacity" value={layer.opacity} onChange={(v) => updateLayer(layer.id, { opacity: v })} />
+          </div>
+
+          <div className="mb-3 border-t border-neutral-800 pt-3">
+            <span className={label}>Align to canvas</span>
+            <div className="flex gap-1">
+              {([
+                ["left", AlignStartHorizontal, "Align left"],
+                ["centerH", AlignCenterHorizontal, "Center horizontally"],
+                ["right", AlignEndHorizontal, "Align right"],
+                ["top", AlignStartVertical, "Align top"],
+                ["centerV", AlignCenterVertical, "Center vertically"],
+                ["bottom", AlignEndVertical, "Align bottom"],
+              ] as const).map(([edge, Icon, tip]) => (
+                <button
+                  key={edge}
+                  aria-label={tip}
+                  title={tip}
+                  onClick={() => alignLayer(layer.id, edge)}
+                  className="rounded-md border border-neutral-700 p-1.5 text-neutral-400 hover:bg-neutral-800 hover:text-white"
+                >
+                  <Icon size={14} />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mb-3 flex gap-1">
+            <button
+              aria-label="Flip horizontal"
+              title="Flip horizontal"
+              onClick={() => flipLayer(layer.id, "x")}
+              className={cn(
+                "rounded-md border border-neutral-700 p-1.5",
+                layer.flipX ? "bg-indigo-600 text-white" : "text-neutral-400 hover:bg-neutral-800"
+              )}
+            >
+              <FlipHorizontal2 size={14} />
+            </button>
+            <button
+              aria-label="Flip vertical"
+              title="Flip vertical"
+              onClick={() => flipLayer(layer.id, "y")}
+              className={cn(
+                "rounded-md border border-neutral-700 p-1.5",
+                layer.flipY ? "bg-indigo-600 text-white" : "text-neutral-400 hover:bg-neutral-800"
+              )}
+            >
+              <FlipVertical2 size={14} />
+            </button>
+          </div>
+
+          <div className="mb-3 border-t border-neutral-800 pt-3">
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className={label}>Drop shadow</span>
+              <button
+                className="text-[10px] font-semibold text-indigo-400 hover:text-indigo-300"
+                onClick={() =>
+                  updateLayer(layer.id, {
+                    shadow: layer.shadow
+                      ? undefined
+                      : { color: "rgba(0,0,0,0.3)", blur: 10, offsetX: 4, offsetY: 4 },
+                  } as Partial<typeof layer>)
+                }
+              >
+                {layer.shadow ? "Remove" : "Add"}
+              </button>
+            </div>
+            {layer.shadow && (
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <span className="text-[10px] text-neutral-500">Blur</span>
+                    <Num ariaLabel="Shadow blur" value={layer.shadow.blur} min={0} max={100} onChange={(v) => updateLayer(layer.id, { shadow: { ...layer.shadow!, blur: v } } as Partial<typeof layer>)} />
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-neutral-500">Color</span>
+                    <input
+                      aria-label="Shadow color"
+                      type="color"
+                      value={layer.shadow.color.startsWith("rgba") ? "#000000" : layer.shadow.color}
+                      onChange={(e) => updateLayer(layer.id, { shadow: { ...layer.shadow!, color: e.target.value } } as Partial<typeof layer>)}
+                      className="h-7 w-full cursor-pointer rounded border border-neutral-700 bg-transparent"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <span className="text-[10px] text-neutral-500">Offset X</span>
+                    <Num ariaLabel="Shadow offset X" value={layer.shadow.offsetX} min={-50} max={50} onChange={(v) => updateLayer(layer.id, { shadow: { ...layer.shadow!, offsetX: v } } as Partial<typeof layer>)} />
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-neutral-500">Offset Y</span>
+                    <Num ariaLabel="Shadow offset Y" value={layer.shadow.offsetY} min={-50} max={50} onChange={(v) => updateLayer(layer.id, { shadow: { ...layer.shadow!, offsetY: v } } as Partial<typeof layer>)} />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {layer.type === "text" && (
@@ -229,7 +346,7 @@ export function PropertiesPanel({ allowAI = true }: { allowAI?: boolean }) {
                   />
                 </div>
               </div>
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1">
                 {(
                   [
                     ["left", AlignLeft],
@@ -294,6 +411,66 @@ export function PropertiesPanel({ allowAI = true }: { allowAI?: boolean }) {
                 >
                   <Italic size={14} />
                 </button>
+                <button
+                  aria-label="Underline text"
+                  aria-pressed={(layer.textDecoration ?? "").includes("underline")}
+                  onClick={() => {
+                    const dec = layer.textDecoration ?? "";
+                    updateLayer(layer.id, {
+                      textDecoration: dec.includes("underline")
+                        ? dec.replace("underline", "").trim()
+                        : `${dec} underline`.trim(),
+                    });
+                  }}
+                  className={cn(
+                    "rounded-md border border-neutral-700 p-1.5",
+                    (layer.textDecoration ?? "").includes("underline")
+                      ? "bg-indigo-600 text-white"
+                      : "text-neutral-400 hover:bg-neutral-800"
+                  )}
+                >
+                  <Underline size={14} />
+                </button>
+                <button
+                  aria-label="Strikethrough text"
+                  aria-pressed={(layer.textDecoration ?? "").includes("line-through")}
+                  onClick={() => {
+                    const dec = layer.textDecoration ?? "";
+                    updateLayer(layer.id, {
+                      textDecoration: dec.includes("line-through")
+                        ? dec.replace("line-through", "").trim()
+                        : `${dec} line-through`.trim(),
+                    });
+                  }}
+                  className={cn(
+                    "rounded-md border border-neutral-700 p-1.5",
+                    (layer.textDecoration ?? "").includes("line-through")
+                      ? "bg-indigo-600 text-white"
+                      : "text-neutral-400 hover:bg-neutral-800"
+                  )}
+                >
+                  <Strikethrough size={14} />
+                </button>
+              </div>
+              <div>
+                <span className={label}>Text transform</span>
+                <div className="flex gap-1">
+                  {(["none", "uppercase", "lowercase", "capitalize"] as const).map((t) => (
+                    <button
+                      key={t}
+                      aria-pressed={(layer.textTransform ?? "none") === t}
+                      onClick={() => updateLayer(layer.id, { textTransform: t })}
+                      className={cn(
+                        "rounded-md border border-neutral-700 px-2 py-1 text-[10px] font-semibold",
+                        (layer.textTransform ?? "none") === t
+                          ? "bg-indigo-600 text-white"
+                          : "text-neutral-400 hover:bg-neutral-800"
+                      )}
+                    >
+                      {t === "none" ? "Aa" : t === "uppercase" ? "AA" : t === "lowercase" ? "aa" : "Aa."}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           )}

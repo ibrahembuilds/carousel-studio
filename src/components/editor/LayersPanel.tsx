@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Copy, Lock, LockOpen, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Lock, LockOpen, Trash2 } from "lucide-react";
 import { useEditorStore } from "@/stores/editorStore";
 import { cn, isGradient, parseGradient, buildGradient } from "@/lib/utils";
 
@@ -119,6 +119,7 @@ export function LayersPanel() {
   const removeLayer = useEditorStore((s) => s.removeLayer);
   const duplicateLayer = useEditorStore((s) => s.duplicateLayer);
   const moveLayer = useEditorStore((s) => s.moveLayer);
+  const toggleLayerVisibility = useEditorStore((s) => s.toggleLayerVisibility);
   const setSlideBackground = useEditorStore((s) => s.setSlideBackground);
 
   const slide = slides[current];
@@ -142,7 +143,8 @@ export function LayersPanel() {
               "group mb-1 flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5",
               selectedId === layer.id
                 ? "bg-indigo-600/20 text-indigo-200"
-                : "text-neutral-300 hover:bg-neutral-800"
+                : "text-neutral-300 hover:bg-neutral-800",
+              layer.visible === false && "opacity-40"
             )}
           >
             <span className="flex-1 truncate">
@@ -150,6 +152,17 @@ export function LayersPanel() {
                 ? (layer.text || "Text").slice(0, 22)
                 : layer.name}
             </span>
+            <button
+              title={layer.visible === false ? "Show" : "Hide"}
+              aria-label={layer.visible === false ? `Show ${layer.name}` : `Hide ${layer.name}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleLayerVisibility(layer.id);
+              }}
+              className="text-neutral-500 transition-opacity hover:text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100"
+            >
+              {layer.visible === false ? <EyeOff size={13} /> : <Eye size={13} />}
+            </button>
             <button
               title={layer.locked ? "Unlock" : "Lock"}
               aria-label={layer.locked ? `Unlock ${layer.name}` : `Lock ${layer.name}`}
