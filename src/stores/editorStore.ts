@@ -66,6 +66,8 @@ type EditorState = {
   toggleLayerVisibility: (id: string) => void;
   flipLayer: (id: string, axis: "x" | "y") => void;
   alignLayer: (id: string, edge: "left" | "centerH" | "right" | "top" | "centerV" | "bottom") => void;
+  setCanvasSize: (w: number, h: number) => void;
+  selectAll: () => void;
 
   addSlide: () => void;
   duplicateSlide: (i: number) => void;
@@ -359,6 +361,15 @@ export const useEditorStore = create<EditorState>((set, get) => {
           return { ...s, layers: s.layers.map((l) => (l.id === id ? ({ ...l, ...patch } as Layer) : l)) };
         })
       );
+    },
+
+    setCanvasSize: (w, h) => set({ width: w, height: h, dirty: true }),
+
+    selectAll: () => {
+      const { slides, current } = get();
+      const slide = slides[current];
+      if (!slide || slide.layers.length === 0) return;
+      set({ selectedId: slide.layers[slide.layers.length - 1].id });
     },
 
     reorderSlide: (from, to) => {

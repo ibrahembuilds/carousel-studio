@@ -287,7 +287,19 @@ export function CanvasStage() {
           >
             −
           </button>
-          <span className="w-10 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
+          <select
+            aria-label="Zoom level"
+            className="w-16 cursor-pointer appearance-none bg-transparent text-center text-[10px] tabular-nums text-neutral-400 outline-none hover:text-white"
+            value={Math.round(zoom * 100)}
+            onChange={(e) => setZoom(clamp(Number(e.target.value) / 100, MIN_ZOOM, MAX_ZOOM))}
+          >
+            {[25, 50, 75, 100, 150, 200, 300].map((z) => (
+              <option key={z} value={z} className="bg-neutral-900">{z}%</option>
+            ))}
+            {![25, 50, 75, 100, 150, 200, 300].includes(Math.round(zoom * 100)) && (
+              <option value={Math.round(zoom * 100)} className="bg-neutral-900">{Math.round(zoom * 100)}%</option>
+            )}
+          </select>
           <button
             aria-label="Zoom in"
             className="px-1.5 py-0.5 hover:text-white"

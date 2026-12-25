@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Lock, LockOpen, Trash2 } from "lucide-react";
 import { useEditorStore } from "@/stores/editorStore";
 import { cn, isGradient, parseGradient, buildGradient } from "@/lib/utils";
@@ -121,6 +121,8 @@ export function LayersPanel() {
   const moveLayer = useEditorStore((s) => s.moveLayer);
   const toggleLayerVisibility = useEditorStore((s) => s.toggleLayerVisibility);
   const setSlideBackground = useEditorStore((s) => s.setSlideBackground);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const renameRef = useRef<HTMLInputElement>(null);
 
   const slide = slides[current];
   if (!slide) return null;
@@ -147,11 +149,35 @@ export function LayersPanel() {
               layer.visible === false && "opacity-40"
             )}
           >
-            <span className="flex-1 truncate">
-              {layer.type === "text"
-                ? (layer.text || "Text").slice(0, 22)
-                : layer.name}
-            </span>
+            {renamingId === layer.id ? (
+              <input
+                ref={renameRef}
+                autoFocus
+                className="flex-1 truncate rounded bg-neutral-800 px-1 text-xs outline-none focus:ring-1 focus:ring-indigo-500"
+                defaultValue={layer.name}
+                onBlur={(e) => {
+                  const v = e.target.value.trim();
+                  if (v && v !== layer.name) updateLayer(layer.id, { name: v });
+                  setRenamingId(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                  if (e.key === "Escape") setRenamingId(null);
+                  e.stopPropagation();
+                }}
+                onClick={(e) => e.stopPropagation()}
+              />
+            ) : (
+              <span
+                className="flex-1 truncate"
+                onDoubleClick={(e) => { e.stopPropagation(); setRenamingId(layer.id); }}
+                title="Double-click to rename"
+              >
+                {layer.type === "text"
+                  ? (layer.text || "Text").slice(0, 22)
+                  : layer.name}
+              </span>
+            )}
             <button
               title={layer.visible === false ? "Show" : "Hide"}
               aria-label={layer.visible === false ? `Show ${layer.name}` : `Hide ${layer.name}`}

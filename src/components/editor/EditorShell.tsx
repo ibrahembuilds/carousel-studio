@@ -151,6 +151,12 @@ export default function EditorShell({ project, guest }: { project: ProjectRow; g
       } else if (key === "j" && mod && e.shiftKey && s.selectedId) {
         e.preventDefault();
         s.flipLayer(s.selectedId, "y");
+      } else if (key === "l" && mod && e.shiftKey && s.selectedId) {
+        e.preventDefault();
+        s.updateLayer(s.selectedId, { locked: !s.slides[s.current]?.layers.find((l) => l.id === s.selectedId)?.locked });
+      } else if (key === "a" && mod) {
+        e.preventDefault();
+        s.selectAll();
       }
     }
     window.addEventListener("keydown", onKey);

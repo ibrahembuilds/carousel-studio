@@ -1,7 +1,7 @@
 "use client";
 
 import type Konva from "konva";
-import { Image as KImage, Rect, Text } from "react-konva";
+import { Group, Image as KImage, Rect, Text } from "react-konva";
 import type { Layer as LayerType, ShapeLayer } from "@/lib/templates/schema";
 import { useImage } from "./useImage";
 
@@ -85,9 +85,11 @@ export function LayerNode({ layer, isEditing, onSelect, onChange, onEditText, on
     if (layer.textTransform === "uppercase") displayText = displayText.toUpperCase();
     else if (layer.textTransform === "lowercase") displayText = displayText.toLowerCase();
     else if (layer.textTransform === "capitalize") displayText = displayText.replace(/\b\w/g, (c) => c.toUpperCase());
-    return (
+
+    const textNode = (
       <Text
-        {...common}
+        {...(layer.textBg ? {} : common)}
+        {...(layer.textBg ? { onDblClick: onEditText, onDblTap: onEditText } : {})}
         visible={!isEditing}
         width={layer.width}
         height={layer.height}
@@ -98,12 +100,24 @@ export function LayerNode({ layer, isEditing, onSelect, onChange, onEditText, on
         fill={layer.fill}
         align={layer.align}
         lineHeight={layer.lineHeight}
+        letterSpacing={layer.letterSpacing ?? 0}
         textDecoration={layer.textDecoration || ""}
         wrap="word"
         onDblClick={onEditText}
         onDblTap={onEditText}
       />
     );
+
+    if (layer.textBg) {
+      return (
+        <Group {...common}>
+          <Rect width={layer.width} height={layer.height} fill={layer.textBg} cornerRadius={4} />
+          {textNode}
+        </Group>
+      );
+    }
+
+    return textNode;
   }
 
   if (layer.type === "image") {
@@ -128,6 +142,7 @@ export function LayerNode({ layer, isEditing, onSelect, onChange, onEditText, on
       stroke={layer.stroke}
       strokeWidth={layer.strokeWidth}
       cornerRadius={shapeCornerRadius(layer)}
+      dash={layer.dash}
     />
   );
 }

@@ -22,6 +22,7 @@ import { uid } from "@/lib/utils";
 import { isLocalWorkspace, workspaceAssetUrl } from "@/lib/workspace/mode";
 import type { GuestControls } from "./EditorClient";
 import { useEditorStore } from "@/stores/editorStore";
+import { CANVAS_PRESETS } from "@/lib/templates/schema";
 import type { ImageLayer, ShapeLayer, TextLayer } from "@/lib/templates/schema";
 
 const tbtn =
@@ -32,6 +33,7 @@ export function Toolbar({ onExport, onRetrySave, guest }: { onExport: () => void
   const setTitle = useEditorStore((s) => s.setTitle);
   const width = useEditorStore((s) => s.width);
   const height = useEditorStore((s) => s.height);
+  const setCanvasSize = useEditorStore((s) => s.setCanvasSize);
   const addLayer = useEditorStore((s) => s.addLayer);
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
@@ -43,7 +45,10 @@ export function Toolbar({ onExport, onRetrySave, guest }: { onExport: () => void
 
   const fileRef = useRef<HTMLInputElement>(null);
   const visualDialog = useRef<HTMLDialogElement>(null);
+  const urlDialog = useRef<HTMLDialogElement>(null);
   const [aiOpen, setAiOpen] = useState(false);
+  const [urlOpen, setUrlOpen] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
   const [kind, setKind] = useState<"photo" | "icon" | "illustration">("photo");
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
@@ -55,6 +60,32 @@ export function Toolbar({ onExport, onRetrySave, guest }: { onExport: () => void
   useEffect(() => {
     if (aiOpen) visualDialog.current?.showModal();
   }, [aiOpen]);
+
+  useEffect(() => {
+    if (urlOpen) urlDialog.current?.showModal();
+  }, [urlOpen]);
+
+  function addImageFromUrl() {
+    const url = imageUrl.trim();
+    if (!url) return;
+    const layer: ImageLayer = {
+      id: uid("l"),
+      name: "Image",
+      type: "image",
+      src: url,
+      x: Math.round(width * 0.15),
+      y: Math.round(height * 0.2),
+      width: Math.round(width * 0.7),
+      height: Math.round(width * 0.5),
+      rotation: 0,
+      opacity: 1,
+      locked: false,
+      cornerRadius: 0,
+    };
+    addLayer(layer);
+    setUrlOpen(false);
+    setImageUrl("");
+  }
 
   function addText() {
     const layer: TextLayer = {
@@ -218,7 +249,7 @@ export function Toolbar({ onExport, onRetrySave, guest }: { onExport: () => void
         <Minus size={16} /> Line
       </button>
       {!guest && <><button className={tbtn} onClick={() => fileRef.current?.click()}>
-        <Upload size={16} /> Image
+        <Upload size={16} /> Upload
       </button>
       <input
         ref={fileRef}
@@ -237,6 +268,9 @@ export function Toolbar({ onExport, onRetrySave, guest }: { onExport: () => void
       >
         <Sparkles size={16} /> Generate visual
       </button></>}
+      {guest && <button className={tbtn} onClick={() => setUrlOpen(true)} title="Add image by URL">
+        <ImageIcon size={16} /> Image URL
+      </button>}
 
       <div className="mx-2 h-5 w-px bg-neutral-800" />
       <button
@@ -247,6 +281,25 @@ export function Toolbar({ onExport, onRetrySave, guest }: { onExport: () => void
       >
         <Grid3x3 size={16} />
       </button>
+      <select
+        aria-label="Canvas size preset"
+        title="Canvas size"
+        className="rounded-md border border-neutral-700 bg-neutral-900 px-1.5 py-1 text-xs text-neutral-300 outline-none hover:border-neutral-500 focus:border-indigo-500"
+        value={`${width}×${height}`}
+        onChange={(e) => {
+          const [w, h] = e.target.value.split("×").map(Number);
+          if (w && h) setCanvasSize(w, h);
+        }}
+      >
+        {CANVAS_PRESETS.map((p) => (
+          <option key={p.label} value={`${p.width}×${p.height}`}>
+            {p.label} ({p.width}×{p.height})
+          </option>
+        ))}
+        {!CANVAS_PRESETS.some((p) => p.width === width && p.height === height) && (
+          <option value={`${width}×${height}`}>Custom ({width}×{height})</option>
+        )}
+      </select>
 
       <div className="editor-spacer flex-1" />
       {guest && <button type="button" className={`${tbtn} editor-toolbar-top`} disabled={guest.busy} onClick={guest.save}>{guest.busy ? "Saving…" : "Save to workspace"}</button>}
@@ -298,6 +351,30 @@ export function Toolbar({ onExport, onRetrySave, guest }: { onExport: () => void
               className="flex items-center gap-1.5 rounded-md bg-[var(--studio-blue)] px-3 py-1.5 text-sm font-medium text-[#fff] hover:bg-[var(--studio-blue-hover)] disabled:opacity-50"
             >
               {aiBusy && <Loader2 size={14} className="animate-spin" />} {aiBusy ? "Generating…" : "Add visual"}
+            </button>
+          </div>
+        </dialog>
+      )}
+
+      {urlOpen && (
+        <dialog ref={urlDialog} onCancel={() => setUrlOpen(false)}
+          aria-labelledby="url-image-title" className="fixed inset-0 m-auto w-[min(92vw,400px)] rounded-xl border border-neutral-700 bg-neutral-900 p-4 text-neutral-100 shadow-2xl backdrop:bg-black/75">
+          <div id="url-image-title" className="mb-3 text-sm font-medium text-neutral-200">Add image from URL</div>
+          <input
+            autoFocus
+            aria-label="Image URL"
+            type="url"
+            placeholder="https://example.com/image.jpg"
+            className="mb-3 w-full rounded-md border border-neutral-700 bg-neutral-950 px-2 py-1.5 text-sm text-neutral-100 outline-none focus:border-indigo-500"
+            value={imageUrl}
+            onChange={(e) => setImageUrl(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") addImageFromUrl(); }}
+          />
+          <div className="flex justify-end gap-2">
+            <button className="rounded-md px-3 py-1.5 text-sm text-neutral-400 hover:bg-neutral-800" onClick={() => setUrlOpen(false)}>Cancel</button>
+            <button disabled={!imageUrl.trim()} onClick={addImageFromUrl}
+              className="rounded-md bg-[var(--studio-blue)] px-3 py-1.5 text-sm font-medium text-[#fff] hover:bg-[var(--studio-blue-hover)] disabled:opacity-50">
+              Add image
             </button>
           </div>
         </dialog>

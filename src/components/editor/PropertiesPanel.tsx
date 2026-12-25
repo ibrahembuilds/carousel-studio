@@ -147,6 +147,8 @@ export function PropertiesPanel({ allowAI = true }: { allowAI?: boolean }) {
               <div className="flex justify-between"><span>Grid</span><kbd className="text-neutral-600">Ctrl+G</kbd></div>
               <div className="flex justify-between"><span>Flip H</span><kbd className="text-neutral-600">Ctrl+Shift+H</kbd></div>
               <div className="flex justify-between"><span>Flip V</span><kbd className="text-neutral-600">Ctrl+Shift+J</kbd></div>
+              <div className="flex justify-between"><span>Lock</span><kbd className="text-neutral-600">Ctrl+Shift+L</kbd></div>
+              <div className="flex justify-between"><span>Select all</span><kbd className="text-neutral-600">Ctrl+A</kbd></div>
               <div className="flex justify-between"><span>Undo</span><kbd className="text-neutral-600">Ctrl+Z</kbd></div>
             </div>
           </div>
@@ -453,6 +455,24 @@ export function PropertiesPanel({ allowAI = true }: { allowAI?: boolean }) {
                 </button>
               </div>
               <div>
+                <span className={label}>Text highlight</span>
+                <div className="flex items-center gap-2">
+                  <input
+                    aria-label="Text background color"
+                    type="color"
+                    value={layer.textBg ?? "#ffff00"}
+                    onChange={(e) => updateLayer(layer.id, { textBg: e.target.value })}
+                    className="h-7 w-14 cursor-pointer rounded border border-neutral-700 bg-transparent"
+                  />
+                  <button
+                    className="text-[10px] font-semibold text-indigo-400 hover:text-indigo-300"
+                    onClick={() => updateLayer(layer.id, { textBg: layer.textBg ? undefined : "rgba(255,255,0,0.3)" } as Partial<typeof layer>)}
+                  >
+                    {layer.textBg ? "Remove" : "Add"}
+                  </button>
+                </div>
+              </div>
+              <div>
                 <span className={label}>Text transform</span>
                 <div className="flex gap-1">
                   {(["none", "uppercase", "lowercase", "capitalize"] as const).map((t) => (
@@ -508,6 +528,34 @@ export function PropertiesPanel({ allowAI = true }: { allowAI?: boolean }) {
                   />
                 </div>
               </div>
+              {layer.strokeWidth > 0 && (
+                <div>
+                  <span className={label}>Dash pattern</span>
+                  <div className="flex gap-1">
+                    {([
+                      { label: "Solid", dash: undefined },
+                      { label: "Dash", dash: [10, 5] },
+                      { label: "Dot", dash: [3, 3] },
+                      { label: "Dash-dot", dash: [10, 5, 3, 5] },
+                    ] as const).map((opt) => {
+                      const active = JSON.stringify(layer.dash) === JSON.stringify(opt.dash);
+                      return (
+                        <button
+                          key={opt.label}
+                          aria-pressed={active}
+                          onClick={() => updateLayer(layer.id, { dash: opt.dash as number[] | undefined } as Partial<typeof layer>)}
+                          className={cn(
+                            "rounded-md border border-neutral-700 px-2 py-1 text-[10px] font-semibold",
+                            active ? "bg-indigo-600 text-white" : "text-neutral-400 hover:bg-neutral-800"
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

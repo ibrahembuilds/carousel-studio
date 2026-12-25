@@ -47,8 +47,10 @@ export const textLayerSchema = layerBase.extend({
   fill: z.string().default("#0f172a"),
   align: z.enum(["left", "center", "right"]).default("left"),
   lineHeight: z.number().default(1.2),
+  letterSpacing: z.number().optional(),
   textDecoration: z.string().optional(),
   textTransform: z.enum(["none", "uppercase", "lowercase", "capitalize"]).optional(),
+  textBg: z.string().optional(),
 });
 
 export const imageLayerSchema = layerBase.extend({
@@ -64,6 +66,7 @@ export const shapeLayerSchema = layerBase.extend({
   stroke: z.string().optional(),
   strokeWidth: z.number().default(0),
   cornerRadius: z.number().default(0),
+  dash: z.array(z.number()).optional(),
 });
 
 export const layerSchema = z.discriminatedUnion("type", [
@@ -130,6 +133,17 @@ export type CarouselCopy = {
   caption?: string;
   hashtags?: string[];
 };
+
+export const CANVAS_PRESETS = [
+  { label: "Instagram Post", width: 1080, height: 1350 },
+  { label: "Instagram Story", width: 1080, height: 1920 },
+  { label: "LinkedIn Post", width: 1080, height: 1080 },
+  { label: "Twitter / X", width: 1600, height: 900 },
+  { label: "Facebook Post", width: 1200, height: 630 },
+  { label: "YouTube Thumb", width: 1280, height: 720 },
+  { label: "Widescreen", width: 1920, height: 1080 },
+  { label: "Square", width: 1080, height: 1080 },
+] as const;
 
 export const FONTS = [
   "Inter",
